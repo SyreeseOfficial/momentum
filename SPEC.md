@@ -39,7 +39,7 @@ Creating:
 - Enter on an empty field does nothing.
 - Pasting several lines makes one todo per line. They all get the chosen category, date, time and flag.
 - Swipe down or press Back to return to the list, on the page you came from.
-- If there is unsent text, ask: **Discard** or **Keep typing**.
+- If there is unsent text, ask: **Discard todo** or **Keep typing**.
 - A half-typed todo survives leaving the app only while Android keeps the app alive.
 
 Editing:
@@ -91,7 +91,7 @@ Sorting inside a date heading: soonest date, then time. Todos without a time com
 
 Select mode works on the current page only: select all, delete, move to category, mark complete, set date, toggle important. Delete shows Undo.
 
-Completed todos: **Clear completed** button deletes them. It first asks: **This page**, **All pages** or **Cancel** (on the All page: **All pages** or **Cancel**). Optional auto-delete in Settings.
+Completed todos: **Clear completed** button deletes them. It first asks: **Clear this page**, **Clear all pages** or **Cancel** (on the All page: **Clear all pages** or **Cancel**). Optional auto-delete in Settings.
 
 ## Swipes
 
@@ -104,9 +104,51 @@ Completed todos: **Clear completed** button deletes them. It first asks: **This 
 
 Test these on the phone first. If they feel bad, change them.
 
+## Words, icons and feedback
+
+None of this may slow down adding a todo: no popups, nothing that blocks typing or takes focus from the keyboard.
+
+**Labels** say what they act on: **Add todo**, **Discard todo**, **Delete 3 todos**, **Remove category**, never just "Add" or "OK". Icon-only buttons get the same kind of label for screen readers.
+
+**Empty states** are playful and point to the next action.
+
+| When | Message |
+|---|---|
+| Category or Inbox page has no todos | "Nothing here. Suspicious. Tap + and give yourself a job." |
+| All page has no todos | "Zero todos anywhere. Bold. Tap + to ruin that." |
+| Today is empty, but the page has other todos | "Today is suspiciously empty. Tap + and fix that." |
+| Everything on the page is completed | "All done. Look at you. Tap + if you miss the chaos." |
+| No categories of my own yet | "No categories yet. Inbox is doing all the work. Tap **New category**." |
+
+A whole-page message sits at the top of the page and replaces the Today message. The headings still show. Tomorrow, Upcoming and No date stay blank when empty.
+
+**Helper text** is one short line, only where an action isn't obvious:
+
+- Create screen field placeholder: "What needs doing? Enter saves it."
+- Time, before a date is picked: "Pick a date first"
+- Auto-delete setting: "Deletes completed todos after this many days"
+
+**Success states** are short messages that disappear on their own. Ticking a todo and saving an edit need none.
+
+| After | Message |
+|---|---|
+| Adding a todo | "Added to Inbox" (or the category name) |
+| Deleting | "Deleted 1 todo" with **Undo** |
+| Moving todos | "Moved 4 todos to Work" |
+| Clearing completed | "Cleared 5 completed todos" |
+| Removing a category | "Removed Work. Moved 3 todos to Inbox." |
+
+**Loading states:** none. Everything is on the phone, so there are no spinners or placeholder rows. At launch the splash screen stays up until the todos are read. If something later takes a noticeable time, it gets a loading state then.
+
+**Icons:** all from one set in one outline style (MaterialCommunityIcons, included with Expo).
+
+**Filters:** there are none. If one is ever added, it comes with a visible **Clear all filters** button.
+
 ## Categories
 
 - Add, rename, remove, drag to reorder.
+- Each category can have an icon (optional), picked from a grid from the same icon set.
+- Icons show on the create screen chips, All page group headings, Manage categories and the move-to-category list. Tabs show the name only.
 - All and Inbox are fixed and can't be removed.
 - Removing a category asks first (shows how many todos will move), then moves its todos to Inbox.
 
@@ -135,6 +177,8 @@ Test these on the phone first. If they feel bad, change them.
 3. Edit, dates, time, important flag, list headings, drag to reorder
 4. Select mode
 5. Hamburger menu, settings, themes
+
+Labels, empty states, helper text, success messages and icons are built with the screen they belong to, not as a later pass. Category icons come in step 2.
 
 ## Still to decide
 
