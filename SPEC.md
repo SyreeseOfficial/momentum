@@ -1,0 +1,149 @@
+# Todo app: spec
+
+An Android todo app for one person (me). Adding a todo should be as fast as possible.
+
+## The one rule
+
+**Speed of entry beats everything.** If a feature slows down adding a todo, the feature changes.
+
+## Main screen
+
+- Pages in this order: **All**, **Inbox**, then my categories.
+- The app opens on Inbox.
+- Swipe left/right to change page. It loops around at both ends.
+- Scrolling category tabs at the top. Current one highlighted, tap to jump.
+- Page indicator dots appear while swiping and fade out shortly after, like an Android home screen.
+- Floating **+** button to add a todo.
+- Hamburger menu on every screen.
+- Select button (checklist icon) at the top right.
+- No bottom nav bar.
+
+## Create screen
+
+Opened by the **+** button. The same screen is used to edit a todo.
+
+Controls:
+
+- Text
+- Category chips, **Inbox** selected by default, whichever page I came from
+- Date: Today, Tomorrow, calendar (optional)
+- Time (optional, only with a date)
+- Important flag icon (optional)
+
+Creating:
+
+- Keyboard is up when the screen opens.
+- Press enter: the todo is added, the field clears, the screen stays open.
+- Show "Added to Inbox" (or the category name).
+- Category, date, time and flag all reset after each todo.
+- Enter on an empty field does nothing.
+- Pasting several lines makes one todo per line. They all get the chosen category, date, time and flag.
+- Swipe down or press Back to return to the list.
+- If there is unsent text, ask: **Discard** or **Keep typing**.
+- A half-typed todo survives leaving the app only while Android keeps the app alive.
+
+Editing:
+
+- Tap a todo to open it.
+- Changes save when the screen closes (swipe down, Back or enter). No popup.
+- Clearing all the text keeps the old text.
+
+Setting **Open create screen on launch** (on by default): the app starts on the create screen with the keyboard up. Back shows Inbox.
+
+## Each todo
+
+- Text
+- Category (exactly one)
+- Date (optional)
+- Time (optional, used for the label and sorting only)
+- Important flag
+- Completed or not
+
+## The list
+
+Category pages (including Inbox) are one scrolling list with these headings, in this order:
+
+1. **Important**: every important todo, sorted by date, undated last. Hidden when empty.
+2. **Today**: includes overdue
+3. **Tomorrow**
+4. **Upcoming**: after tomorrow
+5. **No date**: newest first
+6. **Completed (n)**: one collapsed row, tap to open
+
+Headings 2 to 5 always show, even when empty. There are no filter buttons.
+
+Sorting inside a date heading: soonest date, then time. Todos without a time come after timed ones.
+
+**All page:** grouped by category. Inside each category, important first, then by date.
+
+**Rows:** one line of text. Overdue todos have a red date. Category colors: none.
+
+## Actions
+
+| Action | How |
+|---|---|
+| Add | + button |
+| Complete | Tap the checkbox. Greys out and strikes through, moves to Completed after 1 second. |
+| Edit | Tap the todo |
+| Delete | Swipe the todo left. Undo button for 3 seconds. |
+| Reorder | Hold and move. Only undated todos, and important todos that share a date. |
+| Select | Select button, then tap todos |
+
+Select mode: select all, delete, move to category, mark complete, set date, toggle important. Delete shows Undo.
+
+Completed todos: **Clear completed** button deletes them. Optional auto-delete in Settings.
+
+## Swipes
+
+- Swipe **left on a todo**: delete.
+- Swipe **left on tabs or empty space**: next page.
+- Swipe **right anywhere**: previous page.
+- **Hold and move** a todo: reorder.
+- Swipe **down on the create screen**: close it.
+
+Test these on the phone first. If they feel bad, change them.
+
+## Categories
+
+- Add, rename, remove, drag to reorder.
+- All and Inbox are fixed and can't be removed.
+- Removing a category asks first (shows how many todos will move), then moves its todos to Inbox.
+
+## Hamburger menu
+
+- Manage categories
+- Settings
+
+## Settings
+
+| Setting | Options | Default |
+|---|---|---|
+| Theme | Light, Dark, System | System |
+| Open create screen on launch | On, Off | On |
+| Todo counts on category tabs | On, Off | Off |
+| Auto-delete completed | Off, 7, 14, 21, 30 days | Off |
+
+## Tech
+
+- Expo (React Native), installed on my phone as an APK.
+- Data stored on the phone. No accounts, no server, works offline.
+
+## Build order
+
+1. Add (+ button and create screen), list, complete, and save todos
+2. Categories, All page, swiping, page dots, swipe-to-delete
+3. Edit, dates, time, important flag, list headings, drag to reorder
+4. Select mode
+5. Hamburger menu, settings, themes
+
+## Still to decide
+
+- Visual style. Decide before building starts.
+
+## Not now
+
+- Reminders and notifications (wanted in a later version)
+- Sync
+- Widget
+- App icon shortcut, sharing text into the app
+- Export/backup. Accepted risk: **uninstalling the app loses all todos.**
