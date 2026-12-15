@@ -38,7 +38,7 @@ Creating:
 - Category, date, time and flag all reset after each todo.
 - Enter on an empty field does nothing.
 - Pasting several lines makes one todo per line. They all get the chosen category, date, time and flag.
-- Swipe down or press Back to return to the list.
+- Swipe down or press Back to return to the list, on the page you came from.
 - If there is unsent text, ask: **Discard** or **Keep typing**.
 - A half-typed todo survives leaving the app only while Android keeps the app alive.
 
@@ -48,7 +48,7 @@ Editing:
 - Changes save when the screen closes (swipe down, Back or enter). No popup.
 - Clearing all the text keeps the old text.
 
-Setting **Open create screen on launch** (on by default): the app starts on the create screen with the keyboard up. Back shows Inbox.
+The create screen only opens when you tap **+** (or a todo, to edit it), never on launch.
 
 ## Each todo
 
@@ -70,34 +70,35 @@ Category pages (including Inbox) are one scrolling list with these headings, in 
 5. **No date**: newest first
 6. **Completed (n)**: one collapsed row, tap to open
 
-Headings 2 to 5 always show, even when empty. There are no filter buttons.
+Headings 2 to 5 always show, even when empty. There are no filter buttons. Each todo is listed once: important todos appear only under **Important**, not under their date heading.
 
 Sorting inside a date heading: soonest date, then time. Todos without a time come after timed ones.
 
-**All page:** grouped by category. Inside each category, important first, then by date.
+**All page:** grouped by category. Inside each category, important first, then by date. Empty categories are hidden. One **Completed (n)** row at the bottom.
 
-**Rows:** one line of text. Overdue todos have a red date. Category colors: none.
+**Rows:** one line of text, with the date and time on the right. Overdue todos have a red date. Category colors: none.
 
 ## Actions
 
 | Action | How |
 |---|---|
 | Add | + button |
-| Complete | Tap the checkbox. Greys out and strikes through, moves to Completed after 1 second. |
+| Complete | Tap the checkbox. Greys out and strikes through, moves to Completed after 1 second. Tap it again to restore. |
 | Edit | Tap the todo |
 | Delete | Swipe the todo left. Undo button for 3 seconds. |
-| Reorder | Hold and move. Only undated todos, and important todos that share a date. |
+| Reorder | Hold and move. Only undated todos, and important todos that share a date. New undated todos still go on top. |
 | Select | Select button, then tap todos |
 
-Select mode: select all, delete, move to category, mark complete, set date, toggle important. Delete shows Undo.
+Select mode works on the current page only: select all, delete, move to category, mark complete, set date, toggle important. Delete shows Undo.
 
-Completed todos: **Clear completed** button deletes them. Optional auto-delete in Settings.
+Completed todos: **Clear completed** button deletes them. It first asks: **This page**, **All pages** or **Cancel** (on the All page: **All pages** or **Cancel**). Optional auto-delete in Settings.
 
 ## Swipes
 
 - Swipe **left on a todo**: delete.
-- Swipe **left on tabs or empty space**: next page.
-- Swipe **right anywhere**: previous page.
+- Swipe **left on empty space**: next page.
+- Swipe **right on the list or empty space**: previous page.
+- Swipe **on the tab strip**: scrolls the tabs, never changes page.
 - **Hold and move** a todo: reorder.
 - Swipe **down on the create screen**: close it.
 
@@ -119,7 +120,6 @@ Test these on the phone first. If they feel bad, change them.
 | Setting | Options | Default |
 |---|---|---|
 | Theme | Light, Dark, System | System |
-| Open create screen on launch | On, Off | On |
 | Todo counts on category tabs | On, Off | Off |
 | Auto-delete completed | Off, 7, 14, 21, 30 days | Off |
 
