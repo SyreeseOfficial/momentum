@@ -1,17 +1,18 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Stack } from 'expo-router';
-import { Pressable, ScrollView, Switch, Text, View } from 'react-native';
+import { Pressable, ScrollView, Switch, Text, useColorScheme, View } from 'react-native';
 import { MenuButton } from '../src/components/MenuButton';
 import { useStore } from '../src/store/StoreProvider';
-import { Settings } from '../src/store/types';
+import { ACCENT_NAMES, Settings } from '../src/store/types';
 import { s } from '../src/strings';
-import { space, type, useColors } from '../src/theme';
+import { ACCENTS, radius, space, type, useColors } from '../src/theme';
 
 export default function SettingsScreen() {
   const { data, dispatch } = useStore();
   const c = useColors();
   const set = (patch: Partial<Settings>) => dispatch({ type: 'setSettings', patch });
-  const { theme, showTabCounts, autoDeleteDays } = data.settings;
+  const { theme, accent, showTabCounts, autoDeleteDays } = data.settings;
+  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
 
   const Option = ({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) => (
     <Pressable
@@ -20,7 +21,7 @@ export default function SettingsScreen() {
       accessibilityState={{ selected: on }}
       style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52, gap: space.md }}
     >
-      <MaterialCommunityIcons name={on ? 'radiobox-marked' : 'radiobox-blank'} size={24} color={on ? c.accent : c.muted} />
+      <MaterialCommunityIcons name={on ? 'radiobox-marked' : 'radiobox-blank'} size={24} color={on ? c.accentText : c.muted} />
       <Text style={[type.body, { color: c.text }]}>{label}</Text>
     </Pressable>
   );
@@ -37,7 +38,23 @@ export default function SettingsScreen() {
         <Option key={t} label={s.settings.themes[t]} on={theme === t} onPress={() => set({ theme: t })} />
       ))}
 
-      <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52, marginTop: space.sm }}>
+      <Head>{s.settings.accent}</Head>
+      <View style={{ flexDirection: 'row', gap: space.md, marginTop: space.sm }}>
+        {ACCENT_NAMES.map((n) => (
+          <Pressable
+            key={n}
+            onPress={() => set({ accent: n })}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: accent === n }}
+            accessibilityLabel={s.settings.accents[n]}
+            style={{ width: 48, height: 48, borderRadius: radius.pill, backgroundColor: ACCENTS[n][scheme].accent, alignItems: 'center', justifyContent: 'center' }}
+          >
+            {accent === n && <MaterialCommunityIcons name="check" size={24} color={ACCENTS[n][scheme].onAccent} />}
+          </Pressable>
+        ))}
+      </View>
+
+      <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52, marginTop: space.xl }}>
         <Text style={[type.body, { color: c.text, flex: 1 }]}>{s.settings.counts}</Text>
         <Switch
           value={showTabCounts}

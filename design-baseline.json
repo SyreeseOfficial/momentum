@@ -41,7 +41,7 @@
       "summary": "Two-color palette, no surface/ramp tokens; 10 inline '#fff'-style hex in screens",
       "where": "src/theme.ts, app/*.tsx, components",
       "tell": 6,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "FINDING-004",

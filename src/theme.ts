@@ -1,21 +1,36 @@
-// ALL colors, fonts and spacing live here (spec: restyling must be cheap).
-export const light = {
-  bg: '#ffffff',
-  text: '#111111',
-  muted: '#777777',
-  border: '#dddddd',
-  accent: '#2563eb',
-  danger: '#d92d20',
+// ALL colors, type and spacing live here (spec: restyling must be cheap).
+// One warm-neutral ramp. The accent is chosen in Settings and merged in by useColors.
+// accent = fills (FAB, selected chips), onAccent = content on those fills,
+// accentText = accent used as text or icon on bg (darker in light mode for contrast).
+const neutral = {
+  light: { bg: '#FAF8F4', surface: '#F1EEE7', text: '#1C1A17', muted: '#6F6A62', border: '#E6E2DA', danger: '#D92D20', onDanger: '#FFFFFF', scrim: '#00000066' },
+  dark: { bg: '#141311', surface: '#211F1C', text: '#F2EFE9', muted: '#A39E94', border: '#2E2B27', danger: '#FF6B60', onDanger: '#141311', scrim: '#000000AA' },
 };
-export type Colors = typeof light;
-export const dark: Colors = {
-  bg: '#121212',
-  text: '#f2f2f2',
-  muted: '#9a9a9a',
-  border: '#333333',
-  accent: '#6ea0ff',
-  danger: '#ff6b60',
+type Accent = { accent: string; onAccent: string; accentText: string };
+export const ACCENTS: Record<AccentName, { light: Accent; dark: Accent }> = {
+  amber: {
+    light: { accent: '#F59E0B', onAccent: '#1C1A17', accentText: '#B45309' },
+    dark: { accent: '#FBBF24', onAccent: '#1C1A17', accentText: '#FBBF24' },
+  },
+  blue: {
+    light: { accent: '#2563EB', onAccent: '#FFFFFF', accentText: '#1D4ED8' },
+    dark: { accent: '#7AA7FF', onAccent: '#0B1220', accentText: '#7AA7FF' },
+  },
+  green: {
+    light: { accent: '#15803D', onAccent: '#FFFFFF', accentText: '#15803D' },
+    dark: { accent: '#4ADE80', onAccent: '#0B1A10', accentText: '#4ADE80' },
+  },
+  rose: {
+    light: { accent: '#E11D48', onAccent: '#FFFFFF', accentText: '#BE123C' },
+    dark: { accent: '#FB7185', onAccent: '#1F0A0E', accentText: '#FB7185' },
+  },
+  graphite: {
+    light: { accent: '#1C1A17', onAccent: '#FAF8F4', accentText: '#1C1A17' },
+    dark: { accent: '#F2EFE9', onAccent: '#141311', accentText: '#F2EFE9' },
+  },
 };
+export type Colors = typeof neutral.light & Accent;
+
 // 4/8pt grid. `screen` is the one horizontal page padding, used everywhere.
 export const space = { xs: 4, sm: 8, cozy: 12, md: 16, screen: 20, lg: 24, xl: 32 };
 // Type scale. System font, hierarchy from size + weight. Pair with a color: [type.body, { color }].
@@ -33,6 +48,15 @@ export const radius = { sm: 8, md: 12, lg: 20, pill: 999 };
 // Android elevation levels (the app is Android only, so no iOS shadow props).
 export const lift = { low: 2, high: 6 };
 
+import { useMemo } from 'react';
 import { TextStyle, useColorScheme } from 'react-native';
-// Step 5 will read the Theme setting here; for now it follows the phone.
-export const useColors = (): Colors => (useColorScheme() === 'dark' ? dark : light);
+import { useStore } from './store/StoreProvider';
+import { AccentName } from './store/types';
+
+// Theme setting is applied in StoreProvider via Appearance, so the scheme here is already final.
+export const useColors = (): Colors => {
+  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
+  const name = useStore().data.settings.accent;
+  // Unknown saved value falls back to amber.
+  return useMemo(() => ({ ...neutral[scheme], ...(ACCENTS[name] ?? ACCENTS.amber)[scheme] }), [scheme, name]);
+};

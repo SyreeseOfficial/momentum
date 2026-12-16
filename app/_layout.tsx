@@ -14,6 +14,8 @@ function Screens() {
         screenOptions={{
           headerStyle: { backgroundColor: c.bg },
           headerTintColor: c.text,
+          headerShadowVisible: false,
+          headerTitleStyle: { fontSize: 20, fontWeight: '600' },
           contentStyle: { backgroundColor: c.bg },
         }}
       >

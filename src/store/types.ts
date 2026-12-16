@@ -13,8 +13,12 @@ export type Todo = {
 
 export type Category = { id: string; name: string; icon: string | null };
 
+export const ACCENT_NAMES = ['amber', 'blue', 'green', 'rose', 'graphite'] as const;
+export type AccentName = (typeof ACCENT_NAMES)[number];
+
 export type Settings = {
   theme: 'light' | 'dark' | 'system';
+  accent: AccentName;
   showTabCounts: boolean;
   autoDeleteDays: null | 7 | 14 | 21 | 30;
 };
@@ -25,5 +29,5 @@ export const emptyData = (): AppData => ({
   version: 1,
   todos: [],
   categories: [],
-  settings: { theme: 'system', showTabCounts: false, autoDeleteDays: null },
+  settings: { theme: 'system', accent: 'amber', showTabCounts: false, autoDeleteDays: null },
 });

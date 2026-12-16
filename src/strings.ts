@@ -30,6 +30,8 @@ export const s = {
   settings: {
     theme: 'Theme',
     themes: { light: 'Light', dark: 'Dark', system: 'System' },
+    accent: 'Accent color',
+    accents: { amber: 'Amber', blue: 'Blue', green: 'Green', rose: 'Rose', graphite: 'Graphite' },
     counts: 'Todo counts on category tabs',
     autoDelete: 'Auto-delete completed',
     off: 'Off',

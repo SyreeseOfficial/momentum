@@ -9,8 +9,8 @@ export function Sheet({ title, options, onClose }: { title: string; options: She
   const c = useColors();
   return (
     <Modal transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={{ flex: 1, backgroundColor: '#0008', justifyContent: 'flex-end' }} onPress={onClose} accessibilityLabel="Close">
-        <Pressable style={{ backgroundColor: c.bg, maxHeight: '70%', borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg }}>
+      <Pressable style={{ flex: 1, backgroundColor: c.scrim, justifyContent: 'flex-end' }} onPress={onClose} accessibilityLabel="Close">
+        <Pressable style={{ backgroundColor: c.surface, maxHeight: '70%', borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg }}>
           <Text style={[type.label, { color: c.muted, padding: space.screen, paddingBottom: space.sm }]}>{title}</Text>
           <ScrollView>
             {options.map((o) => (

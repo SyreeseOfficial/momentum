@@ -30,7 +30,7 @@ export function TodoRow({ todo, today, now, is24h, onToggle, onDelete, onOpen, o
       onSwipeableOpen={onDelete}
       renderRightActions={() => (
         <View style={[styles.del, { backgroundColor: c.danger }]}>
-          <MaterialCommunityIcons name="trash-can-outline" size={24} color="#fff" />
+          <MaterialCommunityIcons name="trash-can-outline" size={24} color={c.onDanger} />
         </View>
       )}
     >
@@ -39,7 +39,7 @@ export function TodoRow({ todo, today, now, is24h, onToggle, onDelete, onOpen, o
           <MaterialCommunityIcons
             name={selected ? 'check-circle' : 'circle-outline'}
             size={26}
-            color={selected ? c.accent : c.muted}
+            color={selected ? c.accentText : c.muted}
           />
         ) : (
           <Pressable

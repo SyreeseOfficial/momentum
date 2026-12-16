@@ -125,10 +125,10 @@ export default function Create() {
                 accessibilityRole="button"
                 accessibilityState={{ selected: on }}
                 accessibilityLabel={`Category ${x.name}`}
-                style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingHorizontal: space.md, marginRight: space.sm, borderRadius: radius.pill, borderWidth: 1, borderColor: on ? c.accent : c.border, backgroundColor: on ? c.accent : c.bg }}
+                style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingHorizontal: space.md, marginRight: space.sm, borderRadius: radius.pill, backgroundColor: on ? c.accent : c.surface }}
               >
-                <MaterialCommunityIcons name={(x.icon ?? 'folder-outline') as any} size={18} color={on ? '#fff' : c.text} />
-                <Text style={[type.body, { marginLeft: space.xs, color: on ? '#fff' : c.text }]}>{x.name}</Text>
+                <MaterialCommunityIcons name={(x.icon ?? 'folder-outline') as any} size={18} color={on ? c.onAccent : c.text} />
+                <Text style={[type.body, { marginLeft: space.xs, color: on ? c.onAccent : c.text }]}>{x.name}</Text>
               </Pressable>
             );
           })}
@@ -170,10 +170,10 @@ function Chip({ on, icon, label, a11y, disabled, onPress }: { on: boolean; icon:
       accessibilityRole="button"
       accessibilityState={{ selected: on, disabled: !!disabled }}
       accessibilityLabel={a11y ?? label}
-      style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingHorizontal: space.md, borderRadius: radius.pill, borderWidth: 1, opacity: disabled ? 0.4 : 1, borderColor: on ? c.accent : c.border, backgroundColor: on ? c.accent : c.bg }}
+      style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingHorizontal: space.md, borderRadius: radius.pill, opacity: disabled ? 0.4 : 1, backgroundColor: on ? c.accent : c.surface }}
     >
-      <MaterialCommunityIcons name={icon as any} size={18} color={on ? '#fff' : c.text} />
-      {!!label && <Text style={[type.body, { marginLeft: space.xs, color: on ? '#fff' : c.text }]}>{label}</Text>}
+      <MaterialCommunityIcons name={icon as any} size={18} color={on ? c.onAccent : c.text} />
+      {!!label && <Text style={[type.body, { marginLeft: space.xs, color: on ? c.onAccent : c.text }]}>{label}</Text>}
     </Pressable>
   );
 }

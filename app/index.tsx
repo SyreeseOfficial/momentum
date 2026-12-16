@@ -319,7 +319,7 @@ export default function Main() {
           headerRight: () =>
             selecting ? (
               <Pressable onPress={exitSelect} accessibilityRole="button" accessibilityLabel={s.label.cancel} hitSlop={8}>
-                <Text style={[type.body, { color: c.accent }]}>{s.label.cancel}</Text>
+                <Text style={[type.body, { color: c.accentText }]}>{s.label.cancel}</Text>
               </Pressable>
             ) : (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
@@ -380,7 +380,7 @@ export default function Main() {
               setUndo(null);
             }}
           >
-            <Text style={[type.strong, { color: c.accent }]}>{s.label.undo.toUpperCase()}</Text>
+            <Text style={[type.strong, { color: c.bg }]}>{s.label.undo.toUpperCase()}</Text>
           </Pressable>
         </View>
       )}
@@ -434,7 +434,7 @@ export default function Main() {
         onPress={() => router.push('/create')}
         style={[styles.fab, { backgroundColor: c.accent, bottom: insets.bottom + space.lg }]}
       >
-        <MaterialCommunityIcons name="plus" size={30} color="#fff" />
+        <MaterialCommunityIcons name="plus" size={30} color={c.onAccent} />
       </Pressable>}
     </View>
   );
@@ -448,7 +448,7 @@ function BarButton({ icon, label, disabled, onPress }: { icon: string; label: st
       disabled={disabled}
       accessibilityRole="button"
       accessibilityState={{ disabled: !!disabled }}
-      style={[styles.barBtn, { borderColor: c.border, opacity: disabled ? 0.4 : 1 }]}
+      style={[styles.barBtn, { backgroundColor: c.surface, opacity: disabled ? 0.4 : 1 }]}
     >
       <MaterialCommunityIcons name={icon as any} size={20} color={c.text} />
       <Text style={[type.caption, { color: c.text, marginLeft: space.xs }]}>{label}</Text>
@@ -458,7 +458,7 @@ function BarButton({ icon, label, disabled, onPress }: { icon: string; label: st
 
 const styles = StyleSheet.create({
   bar: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, padding: space.sm, borderTopWidth: StyleSheet.hairlineWidth, elevation: lift.high },
-  barBtn: { flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingHorizontal: space.md, borderRadius: radius.pill, borderWidth: 1 },
+  barBtn: { flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingHorizontal: space.md, borderRadius: radius.pill },
   dots: { position: 'absolute', alignSelf: 'center', flexDirection: 'row', gap: 8 },
   dot: { width: 8, height: 8, borderRadius: 4 },
   group: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.screen, paddingTop: space.lg, paddingBottom: space.sm },

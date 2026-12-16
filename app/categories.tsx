@@ -45,8 +45,8 @@ export default function Categories() {
         accessibilityLabel={s.label.newCategory}
         style={[styles.new, { backgroundColor: c.accent }]}
       >
-        <MaterialCommunityIcons name="plus" size={22} color="#fff" />
-        <Text style={[type.strong, { color: '#fff', marginLeft: space.sm }]}>{s.label.newCategory}</Text>
+        <MaterialCommunityIcons name="plus" size={22} color={c.onAccent} />
+        <Text style={[type.strong, { color: c.onAccent, marginLeft: space.sm }]}>{s.label.newCategory}</Text>
       </Pressable>
       {data.categories.length === 0 && (
         <Text style={[styles.empty, { color: c.muted }]}>{s.empty.noCategories}</Text>

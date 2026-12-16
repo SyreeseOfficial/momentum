@@ -11,3 +11,9 @@ test('autoDelete removes only completed todos older than the setting', () => {
   s = reducer(s, { type: 'setSettings', patch: { autoDeleteDays: 7 } });
   expect(reducer(s, { type: 'autoDelete', now }).todos.map((t) => t.id)).toEqual(['new', 'open']);
 });
+
+test('accent defaults to amber and can be changed', () => {
+  const s = emptyData();
+  expect(s.settings.accent).toBe('amber');
+  expect(reducer(s, { type: 'setSettings', patch: { accent: 'green' } }).settings.accent).toBe('green');
+});

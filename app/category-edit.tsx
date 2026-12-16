@@ -74,7 +74,7 @@ export default function CategoryEdit() {
             accessibilityState={{ selected: icon === n }}
             style={[styles.cell, { borderColor: icon === n ? c.accent : 'transparent' }]}
           >
-            <MaterialCommunityIcons name={n} size={26} color={icon === n ? c.accent : c.text} />
+            <MaterialCommunityIcons name={n} size={26} color={icon === n ? c.accentText : c.text} />
           </Pressable>
         ))}
       </View>
@@ -85,7 +85,7 @@ export default function CategoryEdit() {
         accessibilityLabel={s.label.saveCategory}
         style={[styles.btn, { backgroundColor: c.accent }]}
       >
-        <Text style={[type.strong, { color: '#fff' }]}>{s.label.saveCategory}</Text>
+        <Text style={[type.strong, { color: c.onAccent }]}>{s.label.saveCategory}</Text>
       </Pressable>
       {existing && (
         <Pressable onPress={remove} accessibilityRole="button" accessibilityLabel={s.label.removeCategory} style={styles.btn}>

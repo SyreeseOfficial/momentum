@@ -43,7 +43,7 @@ export function TabStrip({ tabs, current, onSelect }: { tabs: Tab[]; current: st
               }}
               style={[styles.tab, { borderColor: on ? c.accent : 'transparent' }]}
             >
-              <Text style={[on ? type.strong : type.body, { color: on ? c.accent : c.muted }]}>
+              <Text style={[on ? type.strong : type.body, { color: on ? c.accentText : c.muted }]}>
                 {t.name}
                 {t.count !== undefined ? ` ${t.count}` : ''}
               </Text>
