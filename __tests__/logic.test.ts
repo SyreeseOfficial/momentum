@@ -71,3 +71,14 @@ test('category reducer: add, edit, reorder, move, remove', () => {
   expect(s.categories.map((c) => c.id)).toEqual(['h']);
   expect(s.todos.every((x) => x.categoryId === 'inbox')).toBe(true);
 });
+
+import { openCount } from '../src/logic/openCount';
+describe('openCount', () => {
+  const mk = (categoryId: string, completed: boolean) => ({ categoryId, completed }) as any;
+  const todos = [mk('inbox', false), mk('inbox', true), mk('w', false)];
+  it('counts open todos per tab and all', () => {
+    expect(openCount(todos, 'inbox')).toBe(1);
+    expect(openCount(todos, 'w')).toBe(1);
+    expect(openCount(todos, 'all')).toBe(2);
+  });
+});

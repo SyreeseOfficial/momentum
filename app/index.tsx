@@ -3,6 +3,8 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { TabStrip } from '../src/components/TabStrip';
+import { openCount } from '../src/logic/openCount';
 import { TodoRow } from '../src/components/TodoRow';
 import { useStore } from '../src/store/StoreProvider';
 import { Todo } from '../src/store/types';
@@ -15,6 +17,7 @@ export default function Main() {
   const { data, dispatch } = useStore();
   const c = useColors();
   const insets = useSafeAreaInsets();
+  const [tab, setTab] = useState('inbox'); // app opens on Inbox
   const [showCompleted, setShowCompleted] = useState(false);
   // Todos just ticked stay in place (struck through) for 1 second, then move to Completed.
   const [lingering, setLingering] = useState<string[]>([]);
@@ -45,7 +48,16 @@ export default function Main() {
     undoTimer.current = setTimeout(() => setUndo(null), 3000);
   };
 
-  const byOrder = [...data.todos].sort((a, b) => b.order - a.order);
+  const tabs = [{ id: 'all', name: 'All' }, { id: 'inbox', name: 'Inbox' }, ...data.categories].map((x) => ({
+    id: x.id,
+    name: x.name,
+    count: data.settings.showTabCounts ? openCount(data.todos, x.id) : undefined,
+  }));
+  // If the current category was removed, fall back to Inbox.
+  const current = tabs.some((x) => x.id === tab) ? tab : 'inbox';
+  const shown = data.todos.filter((t) => current === 'all' || t.categoryId === current);
+
+  const byOrder = [...shown].sort((a, b) => b.order - a.order);
   const open = byOrder.filter((t) => !t.completed || lingering.includes(t.id));
   const done = byOrder
     .filter((t) => t.completed && !lingering.includes(t.id))
@@ -58,10 +70,11 @@ export default function Main() {
   }
 
   const message =
-    data.todos.length === 0 ? s.empty.page : open.length === 0 ? s.empty.allDone : null;
+    shown.length === 0 ? s.empty.page : open.length === 0 ? s.empty.allDone : null;
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <TabStrip tabs={tabs} current={current} onSelect={setTab} />
       <FlatList
         data={items}
         keyExtractor={(i) => (i.kind === 'todo' ? i.todo.id : 'completed-header')}

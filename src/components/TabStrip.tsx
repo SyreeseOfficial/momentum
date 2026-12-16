@@ -1,0 +1,60 @@
+import { useRef } from 'react';
+import { Pressable, ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
+import { font, space, useColors } from '../theme';
+
+export type Tab = { id: string; name: string; count?: number };
+
+// Scrolling tab strip. Only scrolls itself, never changes the page by swiping.
+export function TabStrip({ tabs, current, onSelect }: { tabs: Tab[]; current: string; onSelect: (id: string) => void }) {
+  const c = useColors();
+  const scroll = useRef<ScrollViewInstance>(null);
+  const box = useRef({ width: 0 });
+  const pos = useRef<Record<string, { x: number; w: number }>>({});
+
+  // Keep the current tab centered when possible.
+  const reveal = (id: string) => {
+    const p = pos.current[id];
+    if (p) scroll.current?.scrollTo({ x: Math.max(0, p.x + p.w / 2 - box.current.width / 2), animated: true });
+  };
+
+  return (
+    <View style={{ borderBottomWidth: StyleSheet.hairlineWidth, borderColor: c.border }}>
+      <ScrollView
+        ref={scroll}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        onLayout={(e) => (box.current.width = e.nativeEvent.layout.width)}
+        keyboardShouldPersistTaps="handled"
+      >
+        {tabs.map((t) => {
+          const on = t.id === current;
+          return (
+            <Pressable
+              key={t.id}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: on }}
+              onLayout={(e) => {
+                pos.current[t.id] = { x: e.nativeEvent.layout.x, w: e.nativeEvent.layout.width };
+                if (on) reveal(t.id);
+              }}
+              onPress={() => {
+                onSelect(t.id);
+                reveal(t.id);
+              }}
+              style={[styles.tab, { borderColor: on ? c.accent : 'transparent' }]}
+            >
+              <Text style={{ color: on ? c.accent : c.muted, fontSize: font.body, fontWeight: on ? '700' : '400' }}>
+                {t.name}
+                {t.count !== undefined ? ` ${t.count}` : ''}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  tab: { paddingHorizontal: space.md, paddingVertical: space.md, borderBottomWidth: 3, minHeight: 48, justifyContent: 'center' },
+});
