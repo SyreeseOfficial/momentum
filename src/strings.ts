@@ -96,12 +96,11 @@ export const s = {
     cleared: (n: number) => `${n} more ${n === 1 ? 'was' : 'were'} cleared`,
   },
   sample: {
-    text: 'Try me: tick, swipe, hold',
+    text: 'Try me: tick, hold, select',
     notes: 'This is a sample todo. Delete it whenever you like.',
     subtasks: [
       'Tap the circle to complete a todo',
-      'Swipe left to delete (Undo shows up)',
-      'Hold and drag to reorder',
+      'Hold a todo to delete it (Undo shows up)',
       'Tap the list icon up top to select several',
       'Type "fri 3pm" when adding to set a date',
     ],

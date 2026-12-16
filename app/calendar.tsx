@@ -103,7 +103,7 @@ export default function CalendarScreen() {
             today={today}
             now={now}
             is24h={is24h}
-            noSwipe
+            noDelete
             onToggle={() => {
               if (!item.completed) tick();
               dispatch({ type: 'toggle', id: item.id, now: Date.now() });

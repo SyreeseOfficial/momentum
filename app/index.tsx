@@ -337,7 +337,6 @@ export default function Main() {
                 onToggle={() => toggle(item.todo)}
                 onDelete={() => remove([item.todo])}
                 onOpen={() => router.push({ pathname: '/create', params: { id: item.todo.id } })}
-                onDrag={!selecting && item.grp ? drag : undefined}
                 selecting={selecting}
                 selected={selected.includes(item.todo.id)}
                 onSelect={() => setSelected((l) => (l.includes(item.todo.id) ? l.filter((i) => i !== item.todo.id) : [...l, item.todo.id]))}

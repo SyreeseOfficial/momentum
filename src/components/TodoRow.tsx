@@ -3,8 +3,8 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useEffect, useRef, useState } from 'react';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { Linking, StyleSheet, Text, View } from 'react-native';
-import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { formatRelativeLabel, formatTimeLabel, isOverdue, isTimePassed } from '../logic/dates';
+import { tick } from '../haptics';
 import { linkify } from '../logic/linkify';
 import { useStore } from '../store/StoreProvider';
 import { s } from '../strings';
@@ -19,15 +19,14 @@ type Props = {
   onToggle: () => void;
   onDelete: () => void;
   onOpen: () => void;
-  onDrag?: () => void; // present only when this row may be dragged (hold to start)
-  selecting?: boolean; // select mode: tap selects, no swipe, no drag, no edit
+  selecting?: boolean; // select mode: tap selects, no hold-to-delete, no edit
   selected?: boolean;
   onSelect?: () => void;
-  noSwipe?: boolean; // no swipe-to-delete (calendar day list has no Undo bar)
+  noDelete?: boolean; // no hold-to-delete (calendar day list has no Undo bar)
   leaving?: boolean; // just ticked: the row folds away before it moves to Completed
 };
 
-export function TodoRow({ todo, today, now, is24h, onToggle, onDelete, onOpen, onDrag, selecting, selected, onSelect, noSwipe, leaving }: Props) {
+export function TodoRow({ todo, today, now, is24h, onToggle, onDelete, onOpen, selecting, selected, onSelect, noDelete, leaving }: Props) {
   const c = useColors();
   const { dispatch } = useStore();
   const overdue = isOverdue(todo, today);
@@ -57,17 +56,6 @@ export function TodoRow({ todo, today, now, is24h, onToggle, onDelete, onOpen, o
     <Animated.View style={fold}>
     <View style={styles.slot} onLayout={(e) => { if (h.value < 0) full.value = e.nativeEvent.layout.height; }}>
     <View style={styles.card}>
-    <ReanimatedSwipeable
-      enabled={!selecting && !noSwipe}
-      rightThreshold={100}
-      overshootRight={false}
-      onSwipeableOpen={onDelete}
-      renderRightActions={() => (
-        <View style={[styles.del, { backgroundColor: c.danger }]}>
-          <MaterialCommunityIcons name="trash-can-outline" size={24} color={c.onDanger} />
-        </View>
-      )}
-    >
       <View style={{ backgroundColor: selected ? c.pressed : c.surface }}>
       <View style={styles.row}>
         {selecting ? (
@@ -89,7 +77,7 @@ export function TodoRow({ todo, today, now, is24h, onToggle, onDelete, onOpen, o
         )}
         <Press
           onPress={selecting ? onSelect : onOpen}
-          onLongPress={selecting ? undefined : onDrag}
+          onLongPress={selecting || noDelete ? undefined : () => { tick(); onDelete(); }}
           delayLongPress={250}
           accessibilityRole={selecting ? 'checkbox' : 'button'}
           accessibilityState={selecting ? { checked: !!selected } : undefined}
@@ -160,7 +148,6 @@ export function TodoRow({ todo, today, now, is24h, onToggle, onDelete, onOpen, o
         </View>
       )}
       </View>
-    </ReanimatedSwipeable>
     </View>
     </View>
     </Animated.View>
@@ -204,5 +191,4 @@ const styles = StyleSheet.create({
   chip: { flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingLeft: space.sm },
   steps: { paddingLeft: space.md + 28 + space.md, paddingRight: space.md, paddingBottom: space.sm },
   step: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 44 },
-  del: { width: 120, alignItems: 'center', justifyContent: 'center' },
 });
