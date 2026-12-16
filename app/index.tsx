@@ -1,12 +1,14 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { router, useFocusEffect } from 'expo-router';
+import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
+import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, AppState, BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Animated, AppState, BackHandler, Pressable, StyleSheet, Text, ToastAndroid, View } from 'react-native';
 import DraggableFlatList from 'react-native-draggable-flatlist';
 import PagerView from 'react-native-pager-view';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TabStrip } from '../src/components/TabStrip';
-import { Bucket, dragGroup, groupForAllPage, groupForCategoryPage, phoneIs24h, today as todayKey } from '../src/logic/dates';
+import { Sheet, SheetOption } from '../src/components/Sheet';
+import { addDays, Bucket, dateKey, dragGroup, groupForAllPage, groupForCategoryPage, phoneIs24h, today as todayKey } from '../src/logic/dates';
 import { openCount } from '../src/logic/openCount';
 import { TodoRow } from '../src/components/TodoRow';
 import { useStore } from '../src/store/StoreProvider';
@@ -19,7 +21,8 @@ type Item =
   | { kind: 'group'; id: string; name: string; icon: string }
   | { kind: 'heading'; id: string; name: string }
   | { kind: 'note'; text: string }
-  | { kind: 'completed-header' };
+  | { kind: 'completed-header' }
+  | { kind: 'clear' };
 
 export default function Main() {
   const { data, dispatch } = useStore();
@@ -32,6 +35,10 @@ export default function Main() {
   const timers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const [undo, setUndo] = useState<{ todos: Todo[]; msg: string } | null>(null);
   const undoTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // Select mode works on the current page only.
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [sheet, setSheet] = useState<'move' | 'date' | null>(null);
 
   // Re-check the clock every 30s and when the app comes back, so todos change headings at midnight.
   const [now, setNow] = useState(() => new Date());
@@ -66,9 +73,9 @@ export default function Main() {
     }
   };
 
-  const remove = (t: Todo) => {
-    dispatch({ type: 'delete', ids: [t.id] });
-    setUndo({ todos: [t], msg: s.deleted(1) });
+  const remove = (list: Todo[]) => {
+    dispatch({ type: 'delete', ids: list.map((t) => t.id) });
+    setUndo({ todos: list, msg: s.deleted(list.length) });
     clearTimeout(undoTimer.current);
     undoTimer.current = setTimeout(() => setUndo(null), 3000);
   };
@@ -89,13 +96,25 @@ export default function Main() {
   useFocusEffect(
     useCallback(() => {
       const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        if (selecting) {
+          exitSelect();
+          return true;
+        }
         if (current === 'inbox') return false;
         select('inbox');
         return true;
       });
       return () => sub.remove();
-    }, [current, n]), // eslint-disable-line react-hooks/exhaustive-deps
+    }, [current, n, selecting]), // eslint-disable-line react-hooks/exhaustive-deps
   );
+
+  function exitSelect() {
+    setSelecting(false);
+    setSelected([]);
+    setSheet(null);
+  }
+  // Changing page leaves select mode.
+  useEffect(exitSelect, [current]);
 
   function select(id: string) {
     setTab(id);
@@ -116,7 +135,8 @@ export default function Main() {
     );
   };
 
-  const renderPage = (pageId: string) => {
+  // Everything a page shows, top to bottom.
+  const buildPage = (pageId: string) => {
     const shown = data.todos.filter((t) => pageId === 'all' || t.categoryId === pageId);
     const open = shown.filter((t) => !t.completed || lingering.includes(t.id));
     const done = shown
@@ -156,13 +176,72 @@ export default function Main() {
     }
     if (done.length) {
       items.push({ kind: 'completed-header' });
-      if (showCompleted) done.forEach((todo) => items.push({ kind: 'todo', todo, grp: null }));
+      if (showCompleted) {
+        done.forEach((todo) => items.push({ kind: 'todo', todo, grp: null }));
+        if (!selecting) items.push({ kind: 'clear' });
+      }
     }
+    return { items, message, done };
+  };
 
+  const clearCompleted = (pageId: string) => {
+    const doneOf = (all: boolean) =>
+      data.todos.filter((t) => t.completed && !lingering.includes(t.id) && (all || pageId === 'all' || t.categoryId === pageId));
+    const run = (all: boolean) => {
+      const ids = doneOf(all).map((t) => t.id);
+      dispatch({ type: 'delete', ids });
+      ToastAndroid.show(s.cleared(ids.length), ToastAndroid.SHORT);
+    };
+    Alert.alert(s.label.clearCompleted, undefined, [
+      ...(pageId === 'all' ? [] : [{ text: s.label.clearThisPage, onPress: () => run(false) }]),
+      { text: s.label.clearAllPages, onPress: () => run(true) },
+      { text: s.label.cancel, style: 'cancel' as const },
+    ]);
+  };
+
+  const pageIds = selecting ? buildPage(current).items.flatMap((i) => (i.kind === 'todo' ? i.todo.id : [])) : [];
+  const picked = data.todos.filter((t) => selected.includes(t.id));
+  const none = picked.length === 0;
+  const allPicked = pageIds.length > 0 && pageIds.every((id) => selected.includes(id));
+  const openPicked = picked.filter((t) => !t.completed).map((t) => t.id);
+
+  const setDateOn = (date: string | null) => {
+    dispatch({ type: 'patchMany', ids: selected, patch: { date } });
+    exitSelect();
+  };
+  const dateOptions: SheetOption[] = [
+    { label: s.label.today, icon: 'calendar-today', onPress: () => setDateOn(today) },
+    { label: s.label.tomorrow, icon: 'calendar-arrow-right', onPress: () => setDateOn(addDays(today, 1)) },
+    {
+      label: s.label.pickDate,
+      icon: 'calendar-month-outline',
+      onPress: () => {
+        setSheet(null);
+        DateTimePickerAndroid.open({
+          value: new Date(),
+          mode: 'date',
+          onChange: (e, d) => e.type === 'set' && d && setDateOn(dateKey(d)),
+        });
+      },
+    },
+    { label: s.label.clearDate, icon: 'calendar-remove-outline', onPress: () => setDateOn(null) },
+  ];
+  const moveOptions: SheetOption[] = [{ id: 'inbox', name: 'Inbox', icon: 'inbox' as string | null }, ...data.categories].map((x) => ({
+    label: x.name,
+    icon: x.icon ?? 'folder-outline',
+    onPress: () => {
+      dispatch({ type: 'moveTodos', ids: selected, categoryId: x.id });
+      ToastAndroid.show(s.moved(selected.length, x.name), ToastAndroid.SHORT);
+      exitSelect();
+    },
+  }));
+
+  const renderPage = (pageId: string) => {
+    const { items, message, done } = buildPage(pageId);
     return (
       <DraggableFlatList
         data={items}
-        keyExtractor={(i) => (i.kind === 'todo' ? i.todo.id : i.kind === 'note' ? 'note' : i.kind === 'completed-header' ? 'completed-header' : i.kind + '-' + i.id)}
+        keyExtractor={(i) => (i.kind === 'todo' ? i.todo.id : i.kind === 'note' ? 'note' : i.kind === 'completed-header' ? 'completed-header' : i.kind === 'clear' ? 'clear' : i.kind + '-' + i.id)}
         keyboardShouldPersistTaps="handled"
         activationDistance={10}
         onDragEnd={({ data: next, from }) => {
@@ -174,7 +253,7 @@ export default function Main() {
         ListHeaderComponent={
           message ? <Text style={[styles.empty, { color: c.muted }]}>{message}</Text> : undefined
         }
-        contentContainerStyle={{ paddingBottom: 120 }}
+        contentContainerStyle={{ paddingBottom: selecting ? 230 : 120 }}
         renderItem={({ item, drag, isActive }) =>
           item.kind === 'group' ? (
             <View style={styles.group}>
@@ -195,11 +274,22 @@ export default function Main() {
                 now={now}
                 is24h={is24h}
                 onToggle={() => toggle(item.todo)}
-                onDelete={() => remove(item.todo)}
+                onDelete={() => remove([item.todo])}
                 onOpen={() => router.push({ pathname: '/create', params: { id: item.todo.id } })}
-                onDrag={item.grp ? drag : undefined}
+                onDrag={!selecting && item.grp ? drag : undefined}
+                selecting={selecting}
+                selected={selected.includes(item.todo.id)}
+                onSelect={() => setSelected((l) => (l.includes(item.todo.id) ? l.filter((i) => i !== item.todo.id) : [...l, item.todo.id]))}
               />
             </View>
+          ) : item.kind === 'clear' ? (
+            <Pressable
+              onPress={() => clearCompleted(pageId)}
+              accessibilityRole="button"
+              style={{ padding: space.md, alignItems: 'center' }}
+            >
+              <Text style={{ color: c.danger, fontSize: font.body }}>{s.label.clearCompleted}</Text>
+            </Pressable>
           ) : (
             <Pressable
               onPress={() => setShowCompleted((v) => !v)}
@@ -218,6 +308,21 @@ export default function Main() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <Stack.Screen
+        options={{
+          title: selecting ? s.label.nSelected(selected.length) : s.appName,
+          headerRight: () =>
+            selecting ? (
+              <Pressable onPress={exitSelect} accessibilityRole="button" accessibilityLabel={s.label.cancel} hitSlop={8}>
+                <Text style={{ color: c.accent, fontSize: font.body }}>{s.label.cancel}</Text>
+              </Pressable>
+            ) : (
+              <Pressable onPress={() => setSelecting(true)} accessibilityRole="button" accessibilityLabel={s.label.selectTodos} hitSlop={8}>
+                <MaterialCommunityIcons name="format-list-checks" size={26} color={c.text} />
+              </Pressable>
+            ),
+        }}
+      />
       <TabStrip tabs={tabs} current={current} onSelect={select} />
       <PagerView
         // Remount when the tab list changes so page indexes stay correct.
@@ -272,29 +377,90 @@ export default function Main() {
         </View>
       )}
 
+      {sheet && (
+        <Sheet
+          title={sheet === 'move' ? s.label.moveToCategory : s.label.setDate}
+          options={sheet === 'move' ? moveOptions : dateOptions}
+          onClose={() => setSheet(null)}
+        />
+      )}
+
+      {selecting && (
+        <View style={[styles.bar, { backgroundColor: c.bg, borderColor: c.border, paddingBottom: insets.bottom + space.sm }]}>
+          <BarButton icon="select-all" label={allPicked ? s.label.deselectAll : s.label.selectAll} onPress={() => setSelected(allPicked ? [] : pageIds)} disabled={!pageIds.length} />
+          <BarButton
+            icon="trash-can-outline"
+            label={s.label.deleteN(picked.length)}
+            disabled={none}
+            onPress={() => {
+              remove(picked);
+              exitSelect();
+            }}
+          />
+          <BarButton icon="folder-move-outline" label={s.label.moveToCategory} disabled={none} onPress={() => setSheet('move')} />
+          <BarButton
+            icon="check-all"
+            label={s.label.markComplete(openPicked.length)}
+            disabled={!openPicked.length}
+            onPress={() => {
+              dispatch({ type: 'completeMany', ids: openPicked, now: Date.now() });
+              exitSelect();
+            }}
+          />
+          <BarButton icon="calendar-month-outline" label={s.label.setDate} disabled={none} onPress={() => setSheet('date')} />
+          <BarButton
+            icon="flag-outline"
+            label={s.label.toggleImportant}
+            disabled={none}
+            onPress={() => {
+              dispatch({ type: 'patchMany', ids: selected, patch: { important: picked.some((t) => !t.important) } });
+              exitSelect();
+            }}
+          />
+        </View>
+      )}
+
       {/* Temporary entry: replaced by the hamburger menu in Step 5. */}
-      <Pressable
+      {!selecting && <Pressable
         accessibilityRole="button"
         accessibilityLabel={s.label.manageCategories}
         onPress={() => router.push('/categories')}
         style={{ padding: space.md, paddingBottom: space.md + insets.bottom, alignItems: 'center' }}
       >
         <Text style={{ color: c.accent, fontSize: font.body }}>{s.label.manageCategories}</Text>
-      </Pressable>
+      </Pressable>}
 
-      <Pressable
+      {!selecting && <Pressable
         accessibilityRole="button"
         accessibilityLabel={s.label.addTodo}
         onPress={() => router.push('/create')}
         style={[styles.fab, { backgroundColor: c.accent, bottom: insets.bottom + space.lg }]}
       >
         <MaterialCommunityIcons name="plus" size={30} color="#fff" />
-      </Pressable>
+      </Pressable>}
     </View>
   );
 }
 
+function BarButton({ icon, label, disabled, onPress }: { icon: string; label: string; disabled?: boolean; onPress: () => void }) {
+  const c = useColors();
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !!disabled }}
+      style={[styles.barBtn, { borderColor: c.border, opacity: disabled ? 0.4 : 1 }]}
+    >
+      <MaterialCommunityIcons name={icon as any} size={20} color={c.text} />
+      <Text style={{ color: c.text, fontSize: font.small, marginLeft: space.xs }}>{label}</Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
+  bar: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, padding: space.sm, borderTopWidth: StyleSheet.hairlineWidth, elevation: 8 },
+  barBtn: { flexDirection: 'row', alignItems: 'center', paddingVertical: space.sm, paddingHorizontal: space.md, borderRadius: 20, borderWidth: 1 },
   dots: { position: 'absolute', alignSelf: 'center', flexDirection: 'row', gap: 8 },
   dot: { width: 8, height: 8, borderRadius: 4 },
   group: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.md, paddingTop: space.md, paddingBottom: space.xs },

@@ -88,3 +88,17 @@ test('makeTodo uses the given category, Inbox by default', () => {
   expect(makeTodo('a', 1, 'x').categoryId).toBe('inbox');
   expect(makeTodo('a', 1, 'x', 'work').categoryId).toBe('work');
 });
+
+test('select mode: patchMany, completeMany', () => {
+  const dated = makeTodo('a', 1, 'a', 'inbox', { date: '2026-01-05', time: '09:00' });
+  let s = reducer(emptyData(), { type: 'add', todos: [dated, t('b'), t('c')] });
+  s = reducer(s, { type: 'patchMany', ids: ['a', 'b'], patch: { important: true } });
+  expect(s.todos.filter((x) => x.important).map((x) => x.id).sort()).toEqual(['a', 'b']);
+  s = reducer(s, { type: 'patchMany', ids: ['a'], patch: { date: null } }); // clearing date clears time
+  expect(s.todos.find((x) => x.id === 'a')).toMatchObject({ date: null, time: null });
+  s = reducer(s, { type: 'toggle', id: 'b', now: 5 });
+  s = reducer(s, { type: 'completeMany', ids: ['a', 'b'], now: 9 }); // b already done: keeps its time
+  expect(s.todos.find((x) => x.id === 'a')).toMatchObject({ completed: true, completedAt: 9 });
+  expect(s.todos.find((x) => x.id === 'b')?.completedAt).toBe(5);
+  expect(s.todos.find((x) => x.id === 'c')?.completed).toBe(false);
+});

@@ -13,6 +13,8 @@ export type Action =
   | { type: 'reorderCategories'; ids: string[] }
   | { type: 'moveTodos'; ids: string[]; categoryId: string }
   | { type: 'update'; id: string; patch: Partial<Pick<Todo, 'text' | 'categoryId' | 'date' | 'time' | 'important'>> }
+  | { type: 'patchMany'; ids: string[]; patch: Partial<Pick<Todo, 'date' | 'important'>> } // select mode
+  | { type: 'completeMany'; ids: string[]; now: number } // select mode: open todos only
   | { type: 'reorder'; ids: string[] }; // one drag group, new top-to-bottom order
 
 export function makeTodo(
@@ -36,6 +38,14 @@ export function makeTodo(
     ...extra,
   };
 }
+
+// Time needs a date, so clearing the date clears the time.
+const patchTodos = (todos: Todo[], ids: string[], patch: Partial<Todo>) =>
+  todos.map((t) => {
+    if (!ids.includes(t.id)) return t;
+    const n = { ...t, ...patch };
+    return n.date ? n : { ...n, time: null };
+  });
 
 export function reducer(state: AppData, a: Action): AppData {
   switch (a.type) {
@@ -91,13 +101,15 @@ export function reducer(state: AppData, a: Action): AppData {
         todos: state.todos.map((t) => (a.ids.includes(t.id) ? { ...t, categoryId: a.categoryId } : t)),
       };
     case 'update':
+      return { ...state, todos: patchTodos(state.todos, [a.id], a.patch) };
+    case 'patchMany':
+      return { ...state, todos: patchTodos(state.todos, a.ids, a.patch) };
+    case 'completeMany':
       return {
         ...state,
-        todos: state.todos.map((t) => {
-          if (t.id !== a.id) return t;
-          const n = { ...t, ...a.patch };
-          return n.date ? n : { ...n, time: null }; // time needs a date
-        }),
+        todos: state.todos.map((t) =>
+          a.ids.includes(t.id) && !t.completed ? { ...t, completed: true, completedAt: a.now } : t
+        ),
       };
     case 'reorder':
       return { ...state, todos: reorder(state.todos, a.ids) };

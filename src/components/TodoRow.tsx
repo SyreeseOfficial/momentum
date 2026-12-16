@@ -14,13 +14,17 @@ type Props = {
   onDelete: () => void;
   onOpen: () => void;
   onDrag?: () => void; // present only when this row may be dragged (hold to start)
+  selecting?: boolean; // select mode: tap selects, no swipe, no drag, no edit
+  selected?: boolean;
+  onSelect?: () => void;
 };
 
-export function TodoRow({ todo, today, now, is24h, onToggle, onDelete, onOpen, onDrag }: Props) {
+export function TodoRow({ todo, today, now, is24h, onToggle, onDelete, onOpen, onDrag, selecting, selected, onSelect }: Props) {
   const c = useColors();
   const overdue = isOverdue(todo, today);
   return (
     <ReanimatedSwipeable
+      enabled={!selecting}
       rightThreshold={100}
       overshootRight={false}
       onSwipeableOpen={onDelete}
@@ -31,25 +35,34 @@ export function TodoRow({ todo, today, now, is24h, onToggle, onDelete, onOpen, o
       )}
     >
       <View style={[styles.row, { backgroundColor: c.bg, borderColor: c.border }]}>
-        <Pressable
-          onPress={onToggle}
-          hitSlop={8}
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: todo.completed }}
-          accessibilityLabel={todo.completed ? 'Restore todo' : 'Complete todo'}
-        >
+        {selecting ? (
           <MaterialCommunityIcons
-            name={todo.completed ? 'checkbox-marked-outline' : 'checkbox-blank-outline'}
+            name={selected ? 'check-circle' : 'circle-outline'}
             size={26}
-            color={todo.completed ? c.muted : c.text}
+            color={selected ? c.accent : c.muted}
           />
-        </Pressable>
+        ) : (
+          <Pressable
+            onPress={onToggle}
+            hitSlop={8}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: todo.completed }}
+            accessibilityLabel={todo.completed ? 'Restore todo' : 'Complete todo'}
+          >
+            <MaterialCommunityIcons
+              name={todo.completed ? 'checkbox-marked-outline' : 'checkbox-blank-outline'}
+              size={26}
+              color={todo.completed ? c.muted : c.text}
+            />
+          </Pressable>
+        )}
         <Pressable
-          onPress={onOpen}
-          onLongPress={onDrag}
+          onPress={selecting ? onSelect : onOpen}
+          onLongPress={selecting ? undefined : onDrag}
           delayLongPress={250}
-          accessibilityRole="button"
-          accessibilityLabel={`Edit todo: ${todo.text}`}
+          accessibilityRole={selecting ? 'checkbox' : 'button'}
+          accessibilityState={selecting ? { checked: !!selected } : undefined}
+          accessibilityLabel={`${selecting ? 'Select' : 'Edit'} todo: ${todo.text}`}
           style={styles.body}
         >
           <Text
