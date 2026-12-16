@@ -104,6 +104,16 @@ export default function Main() {
         </View>
       )}
 
+      {/* Temporary entry: replaced by the hamburger menu in Step 5. */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={s.label.manageCategories}
+        onPress={() => router.push('/categories')}
+        style={{ padding: space.md, alignItems: 'center' }}
+      >
+        <Text style={{ color: c.accent, fontSize: font.body }}>{s.label.manageCategories}</Text>
+      </Pressable>
+
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={s.label.addTodo}

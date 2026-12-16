@@ -19,6 +19,8 @@ export const s = {
   cleared: (n: number) => `Cleared ${n} completed ${n === 1 ? 'todo' : 'todos'}`,
   removedCategory: (name: string, n: number) =>
     `Removed ${name}. Moved ${n} ${n === 1 ? 'todo' : 'todos'} to Inbox.`,
+  removeAsk: (name: string, n: number) =>
+    n === 0 ? `Remove ${name}?` : `Remove ${name}? ${n} ${n === 1 ? 'todo' : 'todos'} will move to Inbox.`,
   categoryError: {
     empty: 'Give it a name.',
     long: 'Max 20 characters.',
@@ -30,6 +32,10 @@ export const s = {
     discardTodo: 'Discard todo',
     keepTyping: 'Keep typing',
     removeCategory: 'Remove category',
+    newCategory: 'New category',
+    manageCategories: 'Manage categories',
+    saveCategory: 'Save category',
+    cancel: 'Cancel',
     undo: 'Undo',
   },
 };

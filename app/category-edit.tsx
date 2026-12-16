@@ -1,0 +1,102 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, ToastAndroid, View } from 'react-native';
+import { ICONS } from '../src/icons';
+import { validateCategoryName } from '../src/logic/validateCategoryName';
+import { useStore } from '../src/store/StoreProvider';
+import { s } from '../src/strings';
+import { font, space, useColors } from '../src/theme';
+
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+// No `id` param = new category. With `id` = rename / change icon / remove.
+export default function CategoryEdit() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { data, dispatch } = useStore();
+  const c = useColors();
+  const existing = data.categories.find((x) => x.id === id);
+  const [name, setName] = useState(existing?.name ?? '');
+  const [icon, setIcon] = useState<string | null>(existing?.icon ?? null);
+  const [error, setError] = useState<string | null>(null);
+
+  const save = () => {
+    const err = validateCategoryName(name, data.categories, existing?.id);
+    if (err) return setError(err);
+    const clean = name.trim();
+    if (existing) dispatch({ type: 'editCategory', id: existing.id, name: clean, icon });
+    else dispatch({ type: 'addCategory', category: { id: newId(), name: clean, icon } });
+    router.back();
+  };
+
+  const remove = () => {
+    if (!existing) return;
+    const n = data.todos.filter((t) => t.categoryId === existing.id).length;
+    Alert.alert(s.removeAsk(existing.name, n), undefined, [
+      { text: s.label.cancel, style: 'cancel' },
+      {
+        text: s.label.removeCategory,
+        style: 'destructive',
+        onPress: () => {
+          dispatch({ type: 'removeCategory', id: existing.id });
+          ToastAndroid.show(s.removedCategory(existing.name, n), ToastAndroid.SHORT);
+          router.back();
+        },
+      },
+    ]);
+  };
+
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={{ padding: space.md }} keyboardShouldPersistTaps="handled">
+      <TextInput
+        autoFocus={!existing}
+        value={name}
+        onChangeText={(t) => { setName(t); setError(null); }}
+        onSubmitEditing={save}
+        returnKeyType="done"
+        placeholder="Category name"
+        placeholderTextColor={c.muted}
+        accessibilityLabel="Category name"
+        style={[styles.input, { color: c.text, borderColor: error ? c.danger : c.border }]}
+      />
+      {error && <Text style={{ color: c.danger, marginTop: space.xs }}>{error}</Text>}
+
+      <Text style={{ color: c.muted, marginTop: space.lg, marginBottom: space.sm }}>Icon (optional)</Text>
+      <View style={styles.grid}>
+        {ICONS.map((n) => (
+          <Pressable
+            key={n}
+            onPress={() => setIcon(icon === n ? null : n)}
+            accessibilityRole="button"
+            accessibilityLabel={`Icon ${n}`}
+            accessibilityState={{ selected: icon === n }}
+            style={[styles.cell, { borderColor: icon === n ? c.accent : 'transparent' }]}
+          >
+            <MaterialCommunityIcons name={n} size={26} color={icon === n ? c.accent : c.text} />
+          </Pressable>
+        ))}
+      </View>
+
+      <Pressable
+        onPress={save}
+        accessibilityRole="button"
+        accessibilityLabel={s.label.saveCategory}
+        style={[styles.btn, { backgroundColor: c.accent }]}
+      >
+        <Text style={{ color: '#fff', fontSize: font.body }}>{s.label.saveCategory}</Text>
+      </Pressable>
+      {existing && (
+        <Pressable onPress={remove} accessibilityRole="button" accessibilityLabel={s.label.removeCategory} style={styles.btn}>
+          <Text style={{ color: c.danger, fontSize: font.body }}>{s.label.removeCategory}</Text>
+        </Pressable>
+      )}
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  input: { fontSize: 18, borderWidth: 1, borderRadius: 8, padding: space.md },
+  grid: { flexDirection: 'row', flexWrap: 'wrap' },
+  cell: { width: '12.5%', aspectRatio: 1, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderRadius: 8 },
+  btn: { alignItems: 'center', padding: space.md, borderRadius: 8, marginTop: space.lg },
+});
