@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { Pressable, ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
-import { font, space, useColors } from '../theme';
+import { space, type, useColors } from '../theme';
 
 export type Tab = { id: string; name: string; count?: number };
 
@@ -43,7 +43,7 @@ export function TabStrip({ tabs, current, onSelect }: { tabs: Tab[]; current: st
               }}
               style={[styles.tab, { borderColor: on ? c.accent : 'transparent' }]}
             >
-              <Text style={{ color: on ? c.accent : c.muted, fontSize: font.body, fontWeight: on ? '700' : '400' }}>
+              <Text style={[on ? type.strong : type.body, { color: on ? c.accent : c.muted }]}>
                 {t.name}
                 {t.count !== undefined ? ` ${t.count}` : ''}
               </Text>
@@ -56,5 +56,5 @@ export function TabStrip({ tabs, current, onSelect }: { tabs: Tab[]; current: st
 }
 
 const styles = StyleSheet.create({
-  tab: { paddingHorizontal: space.md, paddingVertical: space.md, borderBottomWidth: 3, minHeight: 48, justifyContent: 'center' },
+  tab: { paddingHorizontal: space.cozy, paddingVertical: space.md, marginHorizontal: space.xs, borderBottomWidth: 2, minHeight: 48, justifyContent: 'center' },
 });

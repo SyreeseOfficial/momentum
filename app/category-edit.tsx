@@ -7,7 +7,7 @@ import { ICONS } from '../src/icons';
 import { validateCategoryName } from '../src/logic/validateCategoryName';
 import { useStore } from '../src/store/StoreProvider';
 import { s } from '../src/strings';
-import { font, space, useColors } from '../src/theme';
+import { radius, space, type, useColors } from '../src/theme';
 
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
@@ -49,7 +49,7 @@ export default function CategoryEdit() {
   };
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={{ padding: space.md, paddingBottom: space.md + insets.bottom }} keyboardShouldPersistTaps="handled">
+    <ScrollView style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={{ padding: space.screen, paddingBottom: space.screen + insets.bottom }} keyboardShouldPersistTaps="handled">
       <TextInput
         autoFocus={!existing}
         value={name}
@@ -61,9 +61,9 @@ export default function CategoryEdit() {
         accessibilityLabel="Category name"
         style={[styles.input, { color: c.text, borderColor: error ? c.danger : c.border }]}
       />
-      {error && <Text style={{ color: c.danger, marginTop: space.xs }}>{error}</Text>}
+      {error && <Text style={[type.caption, { color: c.danger, marginTop: space.xs }]}>{error}</Text>}
 
-      <Text style={{ color: c.muted, marginTop: space.lg, marginBottom: space.sm }}>Icon (optional)</Text>
+      <Text style={[type.label, { color: c.muted, marginTop: space.xl, marginBottom: space.sm }]}>Icon (optional)</Text>
       <View style={styles.grid}>
         {ICONS.map((n) => (
           <Pressable
@@ -85,11 +85,11 @@ export default function CategoryEdit() {
         accessibilityLabel={s.label.saveCategory}
         style={[styles.btn, { backgroundColor: c.accent }]}
       >
-        <Text style={{ color: '#fff', fontSize: font.body }}>{s.label.saveCategory}</Text>
+        <Text style={[type.strong, { color: '#fff' }]}>{s.label.saveCategory}</Text>
       </Pressable>
       {existing && (
         <Pressable onPress={remove} accessibilityRole="button" accessibilityLabel={s.label.removeCategory} style={styles.btn}>
-          <Text style={{ color: c.danger, fontSize: font.body }}>{s.label.removeCategory}</Text>
+          <Text style={[type.body, { color: c.danger }]}>{s.label.removeCategory}</Text>
         </Pressable>
       )}
     </ScrollView>
@@ -97,8 +97,8 @@ export default function CategoryEdit() {
 }
 
 const styles = StyleSheet.create({
-  input: { fontSize: 18, borderWidth: 1, borderRadius: 8, padding: space.md },
+  input: { ...type.input, borderWidth: 1, borderRadius: radius.sm, padding: space.md },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
-  cell: { width: '12.5%', aspectRatio: 1, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderRadius: 8 },
-  btn: { alignItems: 'center', padding: space.md, borderRadius: 8, marginTop: space.lg },
+  cell: { width: '12.5%', aspectRatio: 1, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderRadius: radius.sm },
+  btn: { alignItems: 'center', justifyContent: 'center', minHeight: 48, borderRadius: radius.md, marginTop: space.lg },
 });

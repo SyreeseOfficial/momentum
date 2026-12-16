@@ -15,7 +15,11 @@ import { TodoRow } from '../src/components/TodoRow';
 import { useStore } from '../src/store/StoreProvider';
 import { Todo } from '../src/store/types';
 import { s } from '../src/strings';
-import { font, space, useColors } from '../src/theme';
+import { lift, radius, space, type, useColors } from '../src/theme';
+
+const FAB_SIZE = 56;
+const FAB_CLEAR = FAB_SIZE + space.lg * 2; // list/toast clearance above the add button
+const SELECT_BAR_CLEAR = 200; // select bar wraps to up to 3 rows
 
 type Item =
   | { kind: 'todo'; todo: Todo; grp: string | null } // grp: who it may trade places with, null = no drag
@@ -254,16 +258,16 @@ export default function Main() {
         ListHeaderComponent={
           message ? <Text style={[styles.empty, { color: c.muted }]}>{message}</Text> : undefined
         }
-        contentContainerStyle={{ paddingBottom: selecting ? 230 : 120 }}
+        contentContainerStyle={{ paddingBottom: insets.bottom + (selecting ? SELECT_BAR_CLEAR : FAB_CLEAR) }}
         renderItem={({ item, drag, isActive }) =>
           item.kind === 'group' ? (
             <View style={styles.group}>
               <MaterialCommunityIcons name={item.icon as any} size={20} color={c.muted} />
-              <Text style={{ color: c.muted, fontSize: font.small, fontWeight: '700', marginLeft: space.sm }}>{item.name}</Text>
+              <Text style={[type.label, { color: c.muted, marginLeft: space.sm }]}>{item.name}</Text>
             </View>
           ) : item.kind === 'heading' ? (
             <View style={styles.group}>
-              <Text style={{ color: c.muted, fontSize: font.small, fontWeight: '700' }}>{item.name}</Text>
+              <Text style={[type.label, { color: c.muted }]}>{item.name}</Text>
             </View>
           ) : item.kind === 'note' ? (
             <Text style={[styles.note, { color: c.muted }]}>{item.text}</Text>
@@ -289,7 +293,7 @@ export default function Main() {
               accessibilityRole="button"
               style={{ padding: space.md, alignItems: 'center' }}
             >
-              <Text style={{ color: c.danger, fontSize: font.body }}>{s.label.clearCompleted}</Text>
+              <Text style={[type.body, { color: c.danger }]}>{s.label.clearCompleted}</Text>
             </Pressable>
           ) : (
             <Pressable
@@ -298,7 +302,7 @@ export default function Main() {
               accessibilityLabel={`Completed, ${done.length} todos`}
               style={[styles.header, { borderColor: c.border }]}
             >
-              <Text style={{ color: c.muted, fontSize: font.body, flex: 1 }}>Completed ({done.length})</Text>
+              <Text style={[type.body, { color: c.muted, flex: 1 }]}>Completed ({done.length})</Text>
               <MaterialCommunityIcons name={showCompleted ? 'chevron-up' : 'chevron-down'} size={24} color={c.muted} />
             </Pressable>
           )
@@ -315,7 +319,7 @@ export default function Main() {
           headerRight: () =>
             selecting ? (
               <Pressable onPress={exitSelect} accessibilityRole="button" accessibilityLabel={s.label.cancel} hitSlop={8}>
-                <Text style={{ color: c.accent, fontSize: font.body }}>{s.label.cancel}</Text>
+                <Text style={[type.body, { color: c.accent }]}>{s.label.cancel}</Text>
               </Pressable>
             ) : (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
@@ -357,7 +361,7 @@ export default function Main() {
 
       <Animated.View
         pointerEvents="none"
-        style={[styles.dots, { opacity: dots, bottom: insets.bottom + 150 }]}
+        style={[styles.dots, { opacity: dots, bottom: insets.bottom + FAB_CLEAR + 60 }]}
       >
         {tabs.map((x) => (
           <View key={x.id} style={[styles.dot, { backgroundColor: x.id === current ? c.accent : c.border }]} />
@@ -365,8 +369,8 @@ export default function Main() {
       </Animated.View>
 
       {undo && (
-        <View style={[styles.snack, { bottom: insets.bottom + 90, backgroundColor: c.text }]}>
-          <Text style={{ color: c.bg, flex: 1 }}>{undo.msg}</Text>
+        <View style={[styles.snack, { bottom: insets.bottom + FAB_CLEAR, backgroundColor: c.text }]}>
+          <Text style={[type.body, { color: c.bg, flex: 1 }]}>{undo.msg}</Text>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={s.label.undo}
@@ -376,7 +380,7 @@ export default function Main() {
               setUndo(null);
             }}
           >
-            <Text style={{ color: c.accent, fontWeight: '700' }}>{s.label.undo.toUpperCase()}</Text>
+            <Text style={[type.strong, { color: c.accent }]}>{s.label.undo.toUpperCase()}</Text>
           </Pressable>
         </View>
       )}
@@ -447,43 +451,44 @@ function BarButton({ icon, label, disabled, onPress }: { icon: string; label: st
       style={[styles.barBtn, { borderColor: c.border, opacity: disabled ? 0.4 : 1 }]}
     >
       <MaterialCommunityIcons name={icon as any} size={20} color={c.text} />
-      <Text style={{ color: c.text, fontSize: font.small, marginLeft: space.xs }}>{label}</Text>
+      <Text style={[type.caption, { color: c.text, marginLeft: space.xs }]}>{label}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  bar: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, padding: space.sm, borderTopWidth: StyleSheet.hairlineWidth, elevation: 8 },
-  barBtn: { flexDirection: 'row', alignItems: 'center', paddingVertical: space.sm, paddingHorizontal: space.md, borderRadius: 20, borderWidth: 1 },
+  bar: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, padding: space.sm, borderTopWidth: StyleSheet.hairlineWidth, elevation: lift.high },
+  barBtn: { flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingHorizontal: space.md, borderRadius: radius.pill, borderWidth: 1 },
   dots: { position: 'absolute', alignSelf: 'center', flexDirection: 'row', gap: 8 },
   dot: { width: 8, height: 8, borderRadius: 4 },
-  group: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.md, paddingTop: space.md, paddingBottom: space.xs },
-  note: { paddingHorizontal: space.md, paddingVertical: space.sm, fontSize: font.small },
-  empty: { padding: space.lg, fontSize: font.body, textAlign: 'center' },
+  group: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.screen, paddingTop: space.lg, paddingBottom: space.sm },
+  note: { ...type.caption, paddingHorizontal: space.screen, paddingVertical: space.sm },
+  empty: { ...type.body, padding: space.lg, textAlign: 'center' },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: space.md,
+    minHeight: 52,
+    paddingHorizontal: space.screen,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   fab: {
     position: 'absolute',
-    right: space.lg,
-    width: 60,
-    height: 60,
-    borderRadius: 30,
+    right: space.screen,
+    width: FAB_SIZE,
+    height: FAB_SIZE,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    elevation: 6,
+    elevation: lift.high,
   },
   snack: {
     position: 'absolute',
-    left: space.md,
-    right: space.md,
+    left: space.screen,
+    right: space.screen,
     flexDirection: 'row',
     alignItems: 'center',
     padding: space.md,
-    borderRadius: 8,
-    elevation: 8,
+    borderRadius: radius.md,
+    elevation: lift.high,
   },
 });

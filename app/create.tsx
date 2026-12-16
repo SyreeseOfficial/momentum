@@ -10,7 +10,7 @@ import { splitPastedLines } from '../src/logic/splitPastedLines';
 import { makeTodo } from '../src/store/reducer';
 import { useStore } from '../src/store/StoreProvider';
 import { s } from '../src/strings';
-import { font, space, useColors } from '../src/theme';
+import { radius, space, type, useColors } from '../src/theme';
 
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
@@ -100,7 +100,7 @@ export default function Create() {
 
   return (
     <GestureDetector gesture={swipeDown}>
-      <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top + space.md, padding: space.md }}>
+      <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top + space.md, paddingHorizontal: space.screen, paddingBottom: space.md }}>
         <TextInput
           ref={input}
           autoFocus
@@ -113,7 +113,7 @@ export default function Create() {
           placeholder={s.helper.placeholder}
           placeholderTextColor={c.muted}
           accessibilityLabel="Todo text"
-          style={{ fontSize: 18, color: c.text }}
+          style={[type.input, { color: c.text }]}
         />
         <ScrollView horizontal keyboardShouldPersistTaps="always" showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginTop: space.md }}>
           {[{ id: 'inbox', name: 'Inbox', icon: 'inbox' as string | null }, ...data.categories].map((x) => {
@@ -125,10 +125,10 @@ export default function Create() {
                 accessibilityRole="button"
                 accessibilityState={{ selected: on }}
                 accessibilityLabel={`Category ${x.name}`}
-                style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: space.sm, paddingHorizontal: space.md, marginRight: space.sm, borderRadius: 20, borderWidth: 1, borderColor: on ? c.accent : c.border, backgroundColor: on ? c.accent : c.bg }}
+                style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingHorizontal: space.md, marginRight: space.sm, borderRadius: radius.pill, borderWidth: 1, borderColor: on ? c.accent : c.border, backgroundColor: on ? c.accent : c.bg }}
               >
                 <MaterialCommunityIcons name={(x.icon ?? 'folder-outline') as any} size={18} color={on ? '#fff' : c.text} />
-                <Text style={{ marginLeft: space.xs, color: on ? '#fff' : c.text, fontSize: font.body }}>{x.name}</Text>
+                <Text style={[type.body, { marginLeft: space.xs, color: on ? '#fff' : c.text }]}>{x.name}</Text>
               </Pressable>
             );
           })}
@@ -155,7 +155,7 @@ export default function Create() {
           />
           <Chip on={important} icon={important ? 'flag' : 'flag-outline'} label={s.label.important} onPress={() => setImportant(!important)} />
         </View>
-        {!date && <Text style={{ color: c.muted, fontSize: font.small, marginTop: space.xs }}>{s.helper.pickDate}</Text>}
+        {!date && <Text style={[type.caption, { color: c.muted, marginTop: space.xs }]}>{s.helper.pickDate}</Text>}
       </View>
     </GestureDetector>
   );
@@ -170,10 +170,10 @@ function Chip({ on, icon, label, a11y, disabled, onPress }: { on: boolean; icon:
       accessibilityRole="button"
       accessibilityState={{ selected: on, disabled: !!disabled }}
       accessibilityLabel={a11y ?? label}
-      style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: space.sm, paddingHorizontal: space.md, borderRadius: 20, borderWidth: 1, opacity: disabled ? 0.4 : 1, borderColor: on ? c.accent : c.border, backgroundColor: on ? c.accent : c.bg }}
+      style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingHorizontal: space.md, borderRadius: radius.pill, borderWidth: 1, opacity: disabled ? 0.4 : 1, borderColor: on ? c.accent : c.border, backgroundColor: on ? c.accent : c.bg }}
     >
       <MaterialCommunityIcons name={icon as any} size={18} color={on ? '#fff' : c.text} />
-      {!!label && <Text style={{ marginLeft: space.xs, color: on ? '#fff' : c.text, fontSize: font.body }}>{label}</Text>}
+      {!!label && <Text style={[type.body, { marginLeft: space.xs, color: on ? '#fff' : c.text }]}>{label}</Text>}
     </Pressable>
   );
 }

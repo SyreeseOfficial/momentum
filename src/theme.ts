@@ -18,8 +18,6 @@ export const dark: Colors = {
 };
 // 4/8pt grid. `screen` is the one horizontal page padding, used everywhere.
 export const space = { xs: 4, sm: 8, cozy: 12, md: 16, screen: 20, lg: 24, xl: 32 };
-// Kept for older call sites; new code uses `type`.
-export const font = { body: 16, small: 13, title: 22 };
 // Type scale. System font, hierarchy from size + weight. Pair with a color: [type.body, { color }].
 export const type = {
   title: { fontSize: 22, lineHeight: 28, fontWeight: '600', includeFontPadding: false },
@@ -28,7 +26,7 @@ export const type = {
   strong: { fontSize: 16, lineHeight: 22, fontWeight: '600', includeFontPadding: false },
   caption: { fontSize: 13, lineHeight: 18, fontWeight: '500', includeFontPadding: false },
   // Section headings above groups of rows.
-  label: { fontSize: 12, lineHeight: 16, fontWeight: '700', letterSpacing: 0.6, includeFontPadding: false },
+  label: { fontSize: 12, lineHeight: 16, fontWeight: '700', letterSpacing: 0.6, textTransform: 'uppercase', includeFontPadding: false },
 } as const satisfies Record<string, TextStyle>;
 // One radius scale, by role: sm = inputs and icon cells, md = buttons and toasts, lg = sheets, pill = chips and FAB.
 export const radius = { sm: 8, md: 12, lg: 20, pill: 999 };

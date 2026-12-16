@@ -2,7 +2,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { formatDateLabel, formatTimeLabel, isOverdue, isTimePassed } from '../logic/dates';
-import { font, space, useColors } from '../theme';
+import { space, type, useColors } from '../theme';
 import { Todo } from '../store/types';
 
 type Props = {
@@ -69,6 +69,7 @@ export function TodoRow({ todo, today, now, is24h, onToggle, onDelete, onOpen, o
             numberOfLines={1}
             ellipsizeMode="tail"
             style={[
+              type.body,
               styles.text,
               { color: todo.completed ? c.muted : c.text },
               todo.completed && { textDecorationLine: 'line-through' },
@@ -77,7 +78,7 @@ export function TodoRow({ todo, today, now, is24h, onToggle, onDelete, onOpen, o
             {todo.text}
           </Text>
           {todo.date && (
-            <Text style={{ fontSize: font.small, marginLeft: space.sm }}>
+            <Text style={[type.caption, { marginLeft: space.sm }]}>
               <Text style={{ color: overdue ? c.danger : c.muted }}>{formatDateLabel(todo.date, today)}</Text>
               {todo.time && (
                 <Text style={{ color: isTimePassed(todo, now) ? c.danger : c.muted }}>
@@ -98,11 +99,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,
-    paddingHorizontal: space.md,
-    paddingVertical: 14,
+    paddingHorizontal: space.screen,
+    paddingVertical: space.cozy,
+    minHeight: 52,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   body: { flex: 1, flexDirection: 'row', alignItems: 'center' },
-  text: { flex: 1, fontSize: font.body },
+  text: { flex: 1 },
   del: { width: 120, alignItems: 'center', justifyContent: 'center' },
 });

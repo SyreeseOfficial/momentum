@@ -1,0 +1,108 @@
+{
+  "tool": "mobile-redesign-app",
+  "version": 1,
+  "date": "2026-12-16",
+  "pass": "static only: no device/emulator reached, live checks NOT verified",
+  "designScore": "A-",
+  "slopScore": "B+",
+  "categories": {
+    "navigation": "A",
+    "anatomy": "A-",
+    "typography": "A-",
+    "color": "A-",
+    "surfaces": "A-",
+    "states": "A-",
+    "interaction": "B+",
+    "forms": "A",
+    "performance": "A",
+    "copy": "A"
+  },
+  "findings": [
+    {
+      "id": "FINDING-001",
+      "impact": "medium",
+      "category": "typography",
+      "summary": "No type scale: 3 sizes, 2 raw fontSize literals, no weights/line-heights as tokens",
+      "where": "src/theme.ts, app/create.tsx, TabStrip, settings",
+      "status": "fixed"
+    },
+    {
+      "id": "FINDING-002",
+      "impact": "medium",
+      "category": "anatomy",
+      "summary": "Spacing rhythm ad hoc: paddingVertical 14, list paddingBottom 120/230, dots bottom +150 magic numbers",
+      "where": "app/index.tsx, TodoRow.tsx",
+      "status": "fixed"
+    },
+    {
+      "id": "FINDING-003",
+      "impact": "medium",
+      "category": "color",
+      "summary": "Two-color palette, no surface/ramp tokens; 10 inline '#fff'-style hex in screens",
+      "where": "src/theme.ts, app/*.tsx, components",
+      "tell": 6,
+      "status": "open"
+    },
+    {
+      "id": "FINDING-004",
+      "impact": "medium",
+      "category": "surfaces",
+      "summary": "Shape drift: radius 8 / 20 / 30 with no scale; 20-radius pills everywhere",
+      "where": "create.tsx, index.tsx, categories.tsx",
+      "tell": 11,
+      "status": "fixed"
+    },
+    {
+      "id": "FINDING-005",
+      "impact": "medium",
+      "category": "states",
+      "summary": "Empty states are bare muted text with no composed layout or action; no storage-load/error state",
+      "where": "app/index.tsx, categories.tsx",
+      "tell": 38,
+      "status": "open"
+    },
+    {
+      "id": "FINDING-006",
+      "impact": "medium",
+      "category": "interaction",
+      "summary": "No press feedback on any Pressable (no ripple, no scale)",
+      "where": "all screens",
+      "tell": 35,
+      "status": "open"
+    },
+    {
+      "id": "FINDING-007",
+      "impact": "medium",
+      "category": "interaction",
+      "summary": "No state-transition motion: todos snap in/out, complete is a bare strike-through",
+      "where": "app/index.tsx, TodoRow.tsx",
+      "status": "open"
+    },
+    {
+      "id": "FINDING-008",
+      "impact": "polish",
+      "category": "copy",
+      "summary": "Hard-coded labels outside strings.ts ('Time', 'Inbox', 'Important', 'Category name')",
+      "status": "open"
+    },
+    {
+      "id": "FINDING-009",
+      "impact": "polish",
+      "category": "performance",
+      "summary": "A DraggableFlatList is mounted for every pager page including 2 loop clones",
+      "status": "open"
+    }
+  ],
+  "dials": {
+    "asBuilt": "EXPRESSION 3 / MOTION 2 / DENSITY 4",
+    "target": "EXPRESSION 5 / MOTION 4 / DENSITY 4"
+  },
+  "unverified": [
+    "keyboard with create screen on device",
+    "splash to first screen flash",
+    "scroll perf",
+    "1.3x font scale",
+    "edge-to-edge insets",
+    "dark mode visual review"
+  ]
+}

@@ -7,7 +7,7 @@ import DraggableFlatList, { RenderItemParams, ScaleDecorator } from 'react-nativ
 import { useStore } from '../src/store/StoreProvider';
 import { Category } from '../src/store/types';
 import { s } from '../src/strings';
-import { font, space, useColors } from '../src/theme';
+import { radius, space, type, useColors } from '../src/theme';
 
 export default function Categories() {
   const { data, dispatch } = useStore();
@@ -23,7 +23,7 @@ export default function Categories() {
         style={[styles.row, { borderColor: c.border, backgroundColor: isActive ? c.border : c.bg }]}
       >
         <MaterialCommunityIcons name={(item.icon as any) ?? 'folder-outline'} size={24} color={c.text} />
-        <Text style={{ color: c.text, fontSize: font.body, flex: 1, marginLeft: space.md }}>{item.name}</Text>
+        <Text style={[type.body, { color: c.text, flex: 1, marginLeft: space.md }]}>{item.name}</Text>
         <Pressable
           onPressIn={drag}
           hitSlop={8}
@@ -46,7 +46,7 @@ export default function Categories() {
         style={[styles.new, { backgroundColor: c.accent }]}
       >
         <MaterialCommunityIcons name="plus" size={22} color="#fff" />
-        <Text style={{ color: '#fff', fontSize: font.body, marginLeft: space.sm }}>{s.label.newCategory}</Text>
+        <Text style={[type.strong, { color: '#fff', marginLeft: space.sm }]}>{s.label.newCategory}</Text>
       </Pressable>
       {data.categories.length === 0 && (
         <Text style={[styles.empty, { color: c.muted }]}>{s.empty.noCategories}</Text>
@@ -63,7 +63,7 @@ export default function Categories() {
 }
 
 const styles = StyleSheet.create({
-  new: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', margin: space.md, padding: space.md, borderRadius: 8 },
-  empty: { padding: space.lg, fontSize: font.body, textAlign: 'center' },
-  row: { flexDirection: 'row', alignItems: 'center', padding: space.md, borderBottomWidth: StyleSheet.hairlineWidth },
+  new: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginHorizontal: space.screen, marginVertical: space.md, minHeight: 48, borderRadius: radius.md },
+  empty: { ...type.body, padding: space.lg, textAlign: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingHorizontal: space.screen, borderBottomWidth: StyleSheet.hairlineWidth },
 });

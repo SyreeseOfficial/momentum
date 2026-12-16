@@ -5,7 +5,7 @@ import { MenuButton } from '../src/components/MenuButton';
 import { useStore } from '../src/store/StoreProvider';
 import { Settings } from '../src/store/types';
 import { s } from '../src/strings';
-import { font, space, useColors } from '../src/theme';
+import { space, type, useColors } from '../src/theme';
 
 export default function SettingsScreen() {
   const { data, dispatch } = useStore();
@@ -18,18 +18,18 @@ export default function SettingsScreen() {
       onPress={onPress}
       accessibilityRole="radio"
       accessibilityState={{ selected: on }}
-      style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: space.md, gap: space.md }}
+      style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52, gap: space.md }}
     >
       <MaterialCommunityIcons name={on ? 'radiobox-marked' : 'radiobox-blank'} size={24} color={on ? c.accent : c.muted} />
-      <Text style={{ color: c.text, fontSize: font.body }}>{label}</Text>
+      <Text style={[type.body, { color: c.text }]}>{label}</Text>
     </Pressable>
   );
   const Head = ({ children }: { children: string }) => (
-    <Text style={{ color: c.muted, fontSize: font.small, fontWeight: '700', marginTop: space.lg }}>{children}</Text>
+    <Text style={[type.label, { color: c.muted, marginTop: space.xl, marginBottom: space.xs }]}>{children}</Text>
   );
 
   return (
-    <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={{ padding: space.md }}>
+    <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: space.xl }}>
       <Stack.Screen options={{ headerRight: () => <MenuButton /> }} />
 
       <Head>{s.settings.theme}</Head>
@@ -37,8 +37,8 @@ export default function SettingsScreen() {
         <Option key={t} label={s.settings.themes[t]} on={theme === t} onPress={() => set({ theme: t })} />
       ))}
 
-      <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: space.lg }}>
-        <Text style={{ color: c.text, fontSize: font.body, flex: 1 }}>{s.settings.counts}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52, marginTop: space.sm }}>
+        <Text style={[type.body, { color: c.text, flex: 1 }]}>{s.settings.counts}</Text>
         <Switch
           value={showTabCounts}
           onValueChange={(v) => set({ showTabCounts: v })}
@@ -48,7 +48,7 @@ export default function SettingsScreen() {
       </View>
 
       <Head>{s.settings.autoDelete}</Head>
-      <Text style={{ color: c.muted, fontSize: font.small }}>{s.helper.autoDelete}</Text>
+      <Text style={[type.caption, { color: c.muted }]}>{s.helper.autoDelete}</Text>
       <Option label={s.settings.off} on={autoDeleteDays === null} onPress={() => set({ autoDeleteDays: null })} />
       {([7, 14, 21, 30] as const).map((n) => (
         <Option key={n} label={s.settings.days(n)} on={autoDeleteDays === n} onPress={() => set({ autoDeleteDays: n })} />
