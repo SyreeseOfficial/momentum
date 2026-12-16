@@ -109,7 +109,7 @@ export default function Main() {
         accessibilityRole="button"
         accessibilityLabel={s.label.manageCategories}
         onPress={() => router.push('/categories')}
-        style={{ padding: space.md, alignItems: 'center' }}
+        style={{ padding: space.md, paddingBottom: space.md + insets.bottom, alignItems: 'center' }}
       >
         <Text style={{ color: c.accent, fontSize: font.body }}>{s.label.manageCategories}</Text>
       </Pressable>

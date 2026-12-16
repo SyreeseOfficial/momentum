@@ -2,6 +2,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, ToastAndroid, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ICONS } from '../src/icons';
 import { validateCategoryName } from '../src/logic/validateCategoryName';
 import { useStore } from '../src/store/StoreProvider';
@@ -15,6 +16,7 @@ export default function CategoryEdit() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { data, dispatch } = useStore();
   const c = useColors();
+  const insets = useSafeAreaInsets();
   const existing = data.categories.find((x) => x.id === id);
   const [name, setName] = useState(existing?.name ?? '');
   const [icon, setIcon] = useState<string | null>(existing?.icon ?? null);
@@ -47,7 +49,7 @@ export default function CategoryEdit() {
   };
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={{ padding: space.md }} keyboardShouldPersistTaps="handled">
+    <ScrollView style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={{ padding: space.md, paddingBottom: space.md + insets.bottom }} keyboardShouldPersistTaps="handled">
       <TextInput
         autoFocus={!existing}
         value={name}

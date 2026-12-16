@@ -1,6 +1,7 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import DraggableFlatList, { RenderItemParams, ScaleDecorator } from 'react-native-draggable-flatlist';
 import { useStore } from '../src/store/StoreProvider';
 import { Category } from '../src/store/types';
@@ -10,6 +11,7 @@ import { font, space, useColors } from '../src/theme';
 export default function Categories() {
   const { data, dispatch } = useStore();
   const c = useColors();
+  const insets = useSafeAreaInsets();
 
   const renderItem = ({ item, drag, isActive }: RenderItemParams<Category>) => (
     <ScaleDecorator>
@@ -50,6 +52,7 @@ export default function Categories() {
       <DraggableFlatList
         data={data.categories}
         keyExtractor={(i) => i.id}
+        contentContainerStyle={{ paddingBottom: insets.bottom }}
         renderItem={renderItem}
         onDragEnd={({ data: d }) => dispatch({ type: 'reorderCategories', ids: d.map((x) => x.id) })}
       />
