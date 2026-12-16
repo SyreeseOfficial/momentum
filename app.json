@@ -17,6 +17,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
+      "permissions": ["android.permission.USE_EXACT_ALARM"],
       "package": "com.syreese.momentum"
     },
     "web": {
@@ -28,7 +29,8 @@
       "@react-native-community/datetimepicker",
       "expo-splash-screen",
       "expo-font",
-      "expo-localization"
+      "expo-localization",
+      "expo-notifications"
     ]
   }
 }

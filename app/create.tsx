@@ -7,12 +7,14 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Alert, BackHandler, KeyboardAvoidingView, ScrollView, StyleSheet, Text, TextInput, type TextInputInstance, ToastAndroid, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as Haptics from 'expo-haptics';
 import { addDays, dateKey, formatDateLabel, formatTimeLabel, nextWeekKey, phoneIs24h, resolveWeekStart, today, weekendKey } from '../src/logic/dates';
 import { impliedDate, parseDateWords } from '../src/logic/dateWords';
+import { tick } from '../src/haptics';
 import { splitPastedLines } from '../src/logic/splitPastedLines';
+import { ensurePermission } from '../src/notifications';
 import { makeTodo } from '../src/store/reducer';
 import { useStore } from '../src/store/StoreProvider';
+import { Subtask } from '../src/store/types';
 import { s } from '../src/strings';
 import { radius, space, type, useColors } from '../src/theme';
 
@@ -30,6 +32,9 @@ export default function Create() {
   const [time, setTime] = useState<string | null>(editing?.time ?? null);
   const [important, setImportant] = useState(editing?.important ?? false);
   const [notes, setNotes] = useState(editing?.notes ?? '');
+  const [steps, setSteps] = useState<Subtask[]>(editing?.subtasks ?? []); // checklist, edit screen only
+  const [stepsOpen, setStepsOpen] = useState(false); // folded until asked for
+  const [focusStep, setFocusStep] = useState<string | null>(null); // the step that just got added
   const input = useRef<TextInputInstance>(null);
   const textRef = useRef('');
   textRef.current = text;
@@ -77,15 +82,35 @@ export default function Create() {
       },
     });
 
+  const addStep = () => {
+    if (steps.length && !steps[steps.length - 1].text.trim()) return; // one empty step at a time
+    const id = newId();
+    setSteps((l) => [...l, { id, text: '', done: false }]);
+    setFocusStep(id);
+    setStepsOpen(true);
+  };
+
   const saveEdit = () => {
     if (!editing) return;
-    const lines = splitPastedLines(textRef.current);
+    const lines = splitPastedLines(textRef.current, false); // editing keeps what you typed, "1." and all
     // Clearing all the text keeps the old text.
-    dispatch({
-      type: 'update',
-      id: editing.id,
-      patch: { text: lines.join(' ') || editing.text, notes: notes.trimEnd(), categoryId: cat, date, time: date ? time : null, important },
-    });
+    const patch = {
+      text: lines.join(' ') || editing.text,
+      notes: notes.trimEnd(),
+      subtasks: steps.map((x) => ({ ...x, text: x.text.trim() })).filter((x) => x.text),
+      categoryId: cat,
+      date,
+      time: date ? time : null,
+      important,
+    };
+    // Opening a todo and leaving is not an edit (the stale hint reads the edit time).
+    const same =
+      patch.text === editing.text && patch.notes === (editing.notes ?? '') && patch.categoryId === editing.categoryId &&
+      patch.date === editing.date && patch.time === editing.time && patch.important === editing.important &&
+      JSON.stringify(patch.subtasks) === JSON.stringify(editing.subtasks ?? []);
+    if (same) return;
+    dispatch({ type: 'update', id: editing.id, patch, now: Date.now() });
+    if (date && time) ensurePermission(); // first timed todo: this is when we ask to notify
   };
 
   // Leave: edits save quietly; a new todo asks first only if there is unsent text.
@@ -123,7 +148,8 @@ export default function Create() {
         return makeTodo(w.text, now.getTime(), newId(), cat, { date: w.date, time: w.time, important });
       }),
     });
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {}); // a tick: it saved, no need to look
+    tick(); // a tick: it saved, no need to look
+    if (lines.some((l) => withWords(l, now).time)) ensurePermission(); // first timed todo: this is when we ask to notify
     const name = data.categories.find((x) => x.id === cat)?.name ?? s.group.inbox;
     ToastAndroid.show(s.added(name), ToastAndroid.SHORT);
     setText('');
@@ -172,6 +198,64 @@ export default function Create() {
               textAlignVertical="top"
               style={[type.body, { color: c.text, flex: 1, paddingHorizontal: 0, paddingTop: space.xs }]}
             />
+          </View>
+        )}
+        {editing && (
+          <View style={{ paddingHorizontal: space.screen, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border }}>
+            <Press
+              onPress={() => setStepsOpen(!stepsOpen)}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: stepsOpen }}
+              accessibilityLabel={s.label.checklist}
+              style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48 }}
+            >
+              <Text style={[type.label, { color: c.muted, flex: 1 }]}>
+                {s.label.checklist}
+                {steps.length > 0 && `  ${steps.filter((x) => x.done).length}/${steps.length}`}
+              </Text>
+              <MaterialCommunityIcons name={stepsOpen ? 'chevron-up' : 'chevron-down'} size={24} color={c.muted} />
+            </Press>
+            {stepsOpen && (
+              <ScrollView keyboardShouldPersistTaps="always" style={{ maxHeight: 176 }}>
+                {steps.map((x) => (
+                  <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44 }}>
+                    <Press
+                      onPress={() => setSteps(steps.map((y) => (y.id === x.id ? { ...y, done: !y.done } : y)))}
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: x.done }}
+                      accessibilityLabel={s.label.toggleStep(x.text, x.done)}
+                      style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+                    >
+                      <MaterialCommunityIcons name={x.done ? 'check-circle' : 'circle-outline'} size={24} color={x.done ? c.accentText : c.muted} />
+                    </Press>
+                    <TextInput
+                      value={x.text}
+                      onChangeText={(t) => setSteps(steps.map((y) => (y.id === x.id ? { ...y, text: t } : y)))}
+                      onSubmitEditing={() => addStep()}
+                      autoFocus={x.id === focusStep}
+                      returnKeyType="next"
+                      submitBehavior="submit"
+                      accessibilityLabel={s.label.checklist}
+                      style={[type.body, { flex: 1, color: x.done ? c.muted : c.text, paddingVertical: space.sm }, x.done && { textDecorationLine: 'line-through' }]}
+                    />
+                    <Press
+                      onPress={() => setSteps(steps.filter((y) => y.id !== x.id))}
+                      accessibilityRole="button"
+                      accessibilityLabel={s.label.removeStep}
+                      style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+                    >
+                      <MaterialCommunityIcons name="close" size={20} color={c.muted} />
+                    </Press>
+                  </View>
+                ))}
+                <Press onPress={addStep} accessibilityRole="button" accessibilityLabel={s.label.addStep} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44, gap: space.sm }}>
+                  <View style={{ width: 44, alignItems: 'center' }}>
+                    <MaterialCommunityIcons name="plus" size={24} color={c.accentText} />
+                  </View>
+                  <Text style={[type.body, { color: c.accentText }]}>{s.label.addStep}</Text>
+                </Press>
+              </ScrollView>
+            )}
           </View>
         )}
         <View style={{ gap: space.sm, paddingHorizontal: space.screen, paddingBottom: space.md }}>

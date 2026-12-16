@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Animated, AppState, BackHandler, StyleSheet, Text, ToastAndroid, View } from 'react-native';
 import DraggableFlatList from 'react-native-draggable-flatlist';
 import PagerView from 'react-native-pager-view';
-import Reanimated, { FadeOut, LinearTransition, SlideInDown } from 'react-native-reanimated';
+import { LinearTransition } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EmptyState } from '../src/components/EmptyState';
 import { Filter, FilterRow } from '../src/components/FilterRow';
@@ -15,6 +15,9 @@ import { TabStrip } from '../src/components/TabStrip';
 import { Sheet, SheetOption } from '../src/components/Sheet';
 import { addDays, Bucket, dateKey, dragGroup, groupForAllPage, groupForCategoryPage, isOverdue, phoneIs24h, today as todayKey } from '../src/logic/dates';
 import { openCount } from '../src/logic/openCount';
+import { streak } from '../src/logic/stats';
+import { tick } from '../src/haptics';
+import { useUndo } from '../src/components/UndoHost';
 import { TodoRow } from '../src/components/TodoRow';
 import { useStore } from '../src/store/StoreProvider';
 import { Todo } from '../src/store/types';
@@ -29,7 +32,7 @@ type Item =
   | { kind: 'todo'; todo: Todo; grp: string | null } // grp: who it may trade places with, null = no drag
   | { kind: 'group'; id: string; name: string; icon: string }
   | { kind: 'heading'; id: string; name: string; n: number; folded: boolean }
-  | { kind: 'note'; text: string }
+  | { kind: 'note'; text: string; clear?: boolean } // clear: today is done, shown with a tick
   | { kind: 'completed-header' }
   | { kind: 'clear' };
 
@@ -48,8 +51,8 @@ export default function Main() {
   // Todos just ticked stay in place (struck through) for 1 second, then move to Completed.
   const [lingering, setLingering] = useState<string[]>([]);
   const timers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
-  const [undo, setUndo] = useState<{ todos: Todo[]; msg: string } | null>(null);
-  const undoTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const [leaving, setLeaving] = useState<string[]>([]); // the last 220ms of lingering: the row folds away
+  const showUndo = useUndo();
   // Select mode works on the current page only.
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
@@ -64,6 +67,7 @@ export default function Main() {
     return () => { clearInterval(id); sub.remove(); };
   }, []);
   const today = todayKey(now);
+  const doneToday = data.log[today] ?? 0;
   const is24h = phoneIs24h(); // re-read on every tick, so flipping the phone's clock setting shows up
 
   const pager = useRef<PagerView>(null);
@@ -73,27 +77,35 @@ export default function Main() {
 
   useEffect(() => () => {
     Object.values(timers.current).forEach(clearTimeout);
-    clearTimeout(undoTimer.current);
     clearTimeout(dotsTimer.current);
   }, []);
 
+  // Ticked todos stay put (struck through) for 1s, fold away over the last 220ms, then move to Completed.
   const toggle = (t: Todo) => {
     clearTimeout(timers.current[t.id]);
+    clearTimeout(timers.current[t.id + ':fold']);
     dispatch({ type: 'toggle', id: t.id, now: Date.now() });
+    const drop = (l: string[]) => l.filter((x) => x !== t.id);
     if (!t.completed) {
+      tick();
       setLingering((l) => [...l, t.id]);
-      timers.current[t.id] = setTimeout(() => setLingering((l) => l.filter((x) => x !== t.id)), 1000);
+      timers.current[t.id + ':fold'] = setTimeout(() => setLeaving((l) => [...l, t.id]), 780);
+      timers.current[t.id] = setTimeout(() => {
+        setLingering(drop);
+        setLeaving(drop);
+      }, 1000);
     } else {
-      setLingering((l) => l.filter((x) => x !== t.id));
+      setLingering(drop);
+      setLeaving(drop);
     }
   };
 
-  const remove = (list: Todo[]) => {
-    dispatch({ type: 'delete', ids: list.map((t) => t.id) });
-    setUndo({ todos: list, msg: s.deleted(list.length) });
-    clearTimeout(undoTimer.current);
-    undoTimer.current = setTimeout(() => setUndo(null), 3000);
+  // Deleting sends todos to the Trash; Undo takes them straight back.
+  const trashTodos = (ids: string[], msg: string) => {
+    dispatch({ type: 'delete', ids, now: Date.now() });
+    showUndo(msg, () => dispatch({ type: 'restore', ids }));
   };
+  const remove = (list: Todo[]) => trashTodos(list.map((t) => t.id), s.deleted(list.length));
 
   const tabs = [{ id: 'all', name: 'All' }, { id: 'inbox', name: s.group.inbox }, ...data.categories].map((x) => ({
     id: x.id,
@@ -199,7 +211,9 @@ export default function Main() {
         heading(id, name, list.length);
         if (folded(id)) return;
         add(list, bucket);
-        if (id === 'today' && !list.length && !filtering) items.push({ kind: 'note', text: s.empty.today });
+        if (id === 'today' && !list.length && !filtering) {
+          items.push(doneToday > 0 ? { kind: 'note', text: s.empty.todayClear(doneToday), clear: true } : { kind: 'note', text: s.empty.today });
+        }
       };
       section('important', s.group.important, g.important, 'important');
       section('today', s.label.today, g.today, 'today');
@@ -222,8 +236,7 @@ export default function Main() {
       data.todos.filter((t) => t.completed && !lingering.includes(t.id) && (all || pageId === 'all' || t.categoryId === pageId));
     const run = (all: boolean) => {
       const ids = doneOf(all).map((t) => t.id);
-      dispatch({ type: 'delete', ids });
-      ToastAndroid.show(s.cleared(ids.length), ToastAndroid.SHORT);
+      trashTodos(ids, s.cleared(ids.length));
     };
     Alert.alert(s.label.clearCompleted, undefined, [
       ...(pageId === 'all' ? [] : [{ text: s.label.clearThisPage, onPress: () => run(false) }]),
@@ -239,7 +252,7 @@ export default function Main() {
   const openPicked = picked.filter((t) => !t.completed).map((t) => t.id);
 
   const setDateOn = (date: string | null) => {
-    dispatch({ type: 'patchMany', ids: selected, patch: { date } });
+    dispatch({ type: 'patchMany', ids: selected, patch: { date }, now: Date.now() });
     exitSelect();
   };
   const dateOptions: SheetOption[] = [
@@ -263,7 +276,7 @@ export default function Main() {
     label: x.name,
     icon: x.icon ?? 'folder-outline',
     onPress: () => {
-      dispatch({ type: 'moveTodos', ids: selected, categoryId: x.id });
+      dispatch({ type: 'moveTodos', ids: selected, categoryId: x.id, now: Date.now() });
       ToastAndroid.show(s.moved(selected.length, x.name), ToastAndroid.SHORT);
       exitSelect();
     },
@@ -285,7 +298,7 @@ export default function Main() {
           dispatch({ type: 'reorder', ids });
         }}
         ListHeaderComponent={
-          message ? <EmptyState icon={message === s.empty.allDone ? 'check-circle-outline' : message === s.empty.filtered ? 'filter-off-outline' : 'inbox-outline'} message={message} /> : undefined
+          message ? <EmptyState done={message === s.empty.allDone} icon={message === s.empty.allDone ? 'check-circle' : message === s.empty.filtered ? 'filter-off-outline' : 'inbox-outline'} message={message} /> : undefined
         }
         contentContainerStyle={{ paddingBottom: insets.bottom + (selecting ? SELECT_BAR_CLEAR : FAB_CLEAR) }}
         renderItem={({ item, drag, isActive }) =>
@@ -309,7 +322,10 @@ export default function Main() {
               {!filtering && <MaterialCommunityIcons name={item.folded ? 'chevron-right' : 'chevron-down'} size={22} color={c.muted} />}
             </Press>
           ) : item.kind === 'note' ? (
-            <Text style={[styles.note, { color: c.muted }]}>{item.text}</Text>
+            <View style={styles.noteRow}>
+              {item.clear && <MaterialCommunityIcons name="check-circle" size={18} color={c.accentText} />}
+              <Text style={[type.caption, { color: c.muted, flex: 1 }]}>{item.text}</Text>
+            </View>
           ) : item.kind === 'todo' ? (
             <View style={{ opacity: isActive ? 0.85 : 1 }}>
               <TodoRow
@@ -317,6 +333,7 @@ export default function Main() {
                 today={today}
                 now={now}
                 is24h={is24h}
+                leaving={leaving.includes(item.todo.id)}
                 onToggle={() => toggle(item.todo)}
                 onDelete={() => remove([item.todo])}
                 onOpen={() => router.push({ pathname: '/create', params: { id: item.todo.id } })}
@@ -354,7 +371,7 @@ export default function Main() {
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <Header
         title={selecting ? s.label.nSelected(selected.length) : tabs[idx].name}
-        subtitle={selecting ? undefined : s.openN(openCount(data.todos, current))}
+        subtitle={selecting ? undefined : s.subtitle(openCount(data.todos, current), doneToday, streak(data.log, today))}
         right={
           selecting ? (
             <Press onPress={exitSelect} accessibilityRole="button" accessibilityLabel={s.label.cancel} hitSlop={8}>
@@ -412,23 +429,6 @@ export default function Main() {
         ))}
       </Animated.View>
 
-      {undo && (
-        <Reanimated.View entering={SlideInDown.duration(200)} exiting={FadeOut.duration(150)} style={[styles.snack, { bottom: insets.bottom + FAB_CLEAR, backgroundColor: c.text }]}>
-          <Text style={[type.body, { color: c.bg, flex: 1 }]}>{undo.msg}</Text>
-          <Press
-            accessibilityRole="button"
-            accessibilityLabel={s.label.undo}
-            onPress={() => {
-              dispatch({ type: 'restore', todos: undo.todos });
-              clearTimeout(undoTimer.current);
-              setUndo(null);
-            }}
-          >
-            <Text style={[type.strong, { color: c.bg }]}>{s.label.undo.toUpperCase()}</Text>
-          </Press>
-        </Reanimated.View>
-      )}
-
       {sheet && (
         <Sheet
           title={sheet === 'move' ? s.label.moveToCategory : s.label.setDate}
@@ -468,7 +468,7 @@ export default function Main() {
             a11y={s.label.toggleImportant}
             disabled={none}
             onPress={() => {
-              dispatch({ type: 'patchMany', ids: selected, patch: { important: picked.some((t) => !t.important) } });
+              dispatch({ type: 'patchMany', ids: selected, patch: { important: picked.some((t) => !t.important) }, now: Date.now() });
               exitSelect();
             }}
           />
@@ -517,7 +517,7 @@ const styles = StyleSheet.create({
   dot: { width: 8, height: 8, borderRadius: 4 },
   group: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.screen, paddingTop: space.lg, paddingBottom: space.sm },
   section: { flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingHorizontal: space.screen, paddingTop: space.sm },
-  note: { ...type.caption, paddingHorizontal: space.screen, paddingVertical: space.sm },
+  noteRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.screen, paddingVertical: space.sm },
   header: { flexDirection: 'row', alignItems: 'center', minHeight: 52, marginHorizontal: space.screen, marginTop: space.sm, paddingHorizontal: space.md, borderRadius: radius.md, },
   add: {
     position: 'absolute',
@@ -533,14 +533,4 @@ const styles = StyleSheet.create({
     elevation: lift.high,
   },
   addIcon: { width: 40, height: 40, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
-  snack: {
-    position: 'absolute',
-    left: space.screen,
-    right: space.screen,
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: space.md,
-    borderRadius: radius.md,
-    elevation: lift.high,
-  },
 });

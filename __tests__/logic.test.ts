@@ -27,11 +27,12 @@ test('toggle completes and restores', () => {
 
 test('delete then restore brings the todo back once', () => {
   let s = reducer(emptyData(), { type: 'add', todos: [t('a'), t('b')] });
-  const gone = s.todos.filter((x) => x.id === 'a');
-  s = reducer(s, { type: 'delete', ids: ['a'] });
+  s = reducer(s, { type: 'delete', ids: ['a'], now: 5 });
   expect(s.todos.map((x) => x.id)).toEqual(['b']);
-  s = reducer(s, { type: 'restore', todos: gone });
-  s = reducer(s, { type: 'restore', todos: gone });
+  expect(s.trash.map((x) => x.todo.id)).toEqual(['a']);
+  s = reducer(s, { type: 'restore', ids: ['a'] });
+  s = reducer(s, { type: 'restore', ids: ['a'] });
+  expect(s.trash).toEqual([]);
   expect(s.todos.map((x) => x.id).sort()).toEqual(['a', 'b']);
 });
 

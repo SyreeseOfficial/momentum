@@ -1,10 +1,13 @@
 import { Press } from './Press';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useEffect } from 'react';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring } from 'react-native-reanimated';
-import { StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { formatRelativeLabel, formatTimeLabel, isOverdue, isTimePassed } from '../logic/dates';
+import { linkify } from '../logic/linkify';
+import { useStore } from '../store/StoreProvider';
+import { s } from '../strings';
 import { radius, space, type, useColors } from '../theme';
 import { Todo } from '../store/types';
 
@@ -21,12 +24,38 @@ type Props = {
   selected?: boolean;
   onSelect?: () => void;
   noSwipe?: boolean; // no swipe-to-delete (calendar day list has no Undo bar)
+  leaving?: boolean; // just ticked: the row folds away before it moves to Completed
 };
 
-export function TodoRow({ todo, today, now, is24h, onToggle, onDelete, onOpen, onDrag, selecting, selected, onSelect, noSwipe }: Props) {
+export function TodoRow({ todo, today, now, is24h, onToggle, onDelete, onOpen, onDrag, selecting, selected, onSelect, noSwipe, leaving }: Props) {
   const c = useColors();
+  const { dispatch } = useStore();
   const overdue = isOverdue(todo, today);
+  const subs = todo.subtasks ?? [];
+  const subsDone = subs.filter((x) => x.done).length;
+  const [open, setOpen] = useState(false); // steps are folded until asked for
+
+  // Fold-away: height and opacity run down together, then the list moves the row.
+  const reduce = useReducedMotion();
+  const h = useSharedValue(-1); // -1 = natural height
+  const full = useSharedValue(0);
+  const fold = useAnimatedStyle(() =>
+    h.value < 0 ? {} : { height: h.value, opacity: full.value > 0 ? h.value / full.value : 0, overflow: 'hidden' },
+  );
+  useEffect(() => {
+    if (leaving) {
+      if (full.value <= 0) return;
+      h.value = full.value;
+      h.value = reduce ? 0 : withTiming(0, { duration: 200 });
+    } else if (h.value >= 0) {
+      h.value = reduce ? -1 : withTiming(full.value, { duration: 180 }, (done) => { if (done) h.value = -1; });
+    }
+  }, [leaving]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const textColor = todo.completed ? c.muted : c.text;
   return (
+    <Animated.View style={fold}>
+    <View style={styles.slot} onLayout={(e) => { if (h.value < 0) full.value = e.nativeEvent.layout.height; }}>
     <View style={styles.card}>
     <ReanimatedSwipeable
       enabled={!selecting && !noSwipe}
@@ -39,7 +68,8 @@ export function TodoRow({ todo, today, now, is24h, onToggle, onDelete, onOpen, o
         </View>
       )}
     >
-      <View style={[styles.row, { backgroundColor: selected ? c.pressed : c.surface }]}>
+      <View style={{ backgroundColor: selected ? c.pressed : c.surface }}>
+      <View style={styles.row}>
         {selecting ? (
           <MaterialCommunityIcons
             name={selected ? 'check-circle' : 'circle-outline'}
@@ -69,14 +99,22 @@ export function TodoRow({ todo, today, now, is24h, onToggle, onDelete, onOpen, o
           <Text
             numberOfLines={1}
             ellipsizeMode="tail"
-            style={[
-              type.body,
-              styles.text,
-              { color: todo.completed ? c.muted : c.text },
-              todo.completed && { textDecorationLine: 'line-through' },
-            ]}
+            style={[type.body, styles.text, { color: textColor }, todo.completed && { textDecorationLine: 'line-through' }]}
           >
-            {todo.text}
+            {linkify(todo.text).map((p, i) =>
+              p.href ? (
+                <Text
+                  key={i}
+                  accessibilityRole="link"
+                  onPress={() => Linking.openURL(p.href!).catch(() => {})}
+                  style={{ color: todo.completed ? c.muted : c.accentText, textDecorationLine: 'underline' }}
+                >
+                  {p.text}
+                </Text>
+              ) : (
+                p.text
+              ),
+            )}
           </Text>
           {todo.date && (
             <Text style={[type.caption, { marginLeft: space.sm }]}>
@@ -90,18 +128,56 @@ export function TodoRow({ todo, today, now, is24h, onToggle, onDelete, onOpen, o
             </Text>
           )}
         </Press>
+        {subs.length > 0 && !selecting && (
+          <Press
+            onPress={() => setOpen(!open)}
+            hitSlop={4}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: open }}
+            accessibilityLabel={`${s.label.steps(subsDone, subs.length)}, ${open ? s.label.collapseSteps : s.label.expandSteps}`}
+            style={styles.chip}
+          >
+            <Text style={[type.caption, { color: subsDone === subs.length ? c.accentText : c.muted }]}>{subsDone}/{subs.length}</Text>
+            <MaterialCommunityIcons name={open ? 'chevron-up' : 'chevron-down'} size={20} color={c.muted} />
+          </Press>
+        )}
+      </View>
+      {open && !selecting && (
+        <View style={styles.steps}>
+          {subs.map((x) => (
+            <Press
+              key={x.id}
+              onPress={() => dispatch({ type: 'toggleSubtask', id: todo.id, subId: x.id, now: Date.now() })}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: x.done }}
+              accessibilityLabel={s.label.toggleStep(x.text, x.done)}
+              style={styles.step}
+            >
+              <MaterialCommunityIcons name={x.done ? 'check-circle' : 'circle-outline'} size={22} color={x.done ? c.accentText : c.muted} />
+              <Text style={[type.body, { flex: 1, color: x.done ? c.muted : c.text }, x.done && { textDecorationLine: 'line-through' }]}>{x.text}</Text>
+            </Press>
+          ))}
+        </View>
+      )}
       </View>
     </ReanimatedSwipeable>
     </View>
+    </View>
+    </Animated.View>
   );
 }
 
-// Round tick that pops when a todo is completed.
+// Round tick: the ring fills with the accent and pops when a todo is completed.
 function CheckIcon({ done }: { done: boolean }) {
   const c = useColors();
   const reduce = useReducedMotion();
   const scale = useSharedValue(1);
+  const first = useRef(true);
   useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
     if (done && !reduce) scale.value = withSequence(withSpring(0.7, { duration: 80 }), withSpring(1, { stiffness: 400, damping: 12 }));
   }, [done]); // eslint-disable-line react-hooks/exhaustive-deps
   const anim = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
@@ -121,8 +197,12 @@ const styles = StyleSheet.create({
     paddingVertical: space.cozy,
     minHeight: 56,
   },
-  card: { marginHorizontal: space.screen, marginBottom: space.sm, borderRadius: radius.md, overflow: 'hidden' },
+  slot: { paddingBottom: space.sm }, // the gap under a row lives inside the folding part
+  card: { marginHorizontal: space.screen, borderRadius: radius.md, overflow: 'hidden' },
   body: { flex: 1, flexDirection: 'row', alignItems: 'center' },
   text: { flex: 1 },
+  chip: { flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingLeft: space.sm },
+  steps: { paddingLeft: space.md + 28 + space.md, paddingRight: space.md, paddingBottom: space.sm },
+  step: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 44 },
   del: { width: 120, alignItems: 'center', justifyContent: 'center' },
 });

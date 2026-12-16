@@ -6,6 +6,8 @@ const neutral = {
   light: { bg: '#FAF8F4', surface: '#F1EEE7', text: '#1C1A17', muted: '#6F6A62', border: '#E6E2DA', danger: '#D92D20', onDanger: '#FFFFFF', scrim: '#00000066', pressed: '#1C1A1717' },
   dark: { bg: '#141311', surface: '#211F1C', text: '#F2EFE9', muted: '#A39E94', border: '#2E2B27', danger: '#FF6B60', onDanger: '#141311', scrim: '#000000AA', pressed: '#F2EFE91F' },
 };
+// AMOLED: dark mode on pure black. Surfaces stay just above it so rows still read as rows.
+const amoled = { bg: '#000000', surface: '#111111', border: '#222222' };
 type Accent = { accent: string; onAccent: string; accentText: string };
 export const ACCENTS: Record<AccentName, { light: Accent; dark: Accent }> = {
   amber: {
@@ -58,7 +60,10 @@ import { AccentName } from './store/types';
 // Theme setting is applied in StoreProvider via Appearance, so the scheme here is already final.
 export const useColors = (): Colors => {
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
-  const name = useStore().data.settings.accent;
+  const { accent: name, amoled: black } = useStore().data.settings;
   // Unknown saved value falls back to amber.
-  return useMemo(() => ({ ...neutral[scheme], ...(ACCENTS[name] ?? ACCENTS.amber)[scheme] }), [scheme, name]);
+  return useMemo(
+    () => ({ ...neutral[scheme], ...(black && scheme === 'dark' ? amoled : {}), ...(ACCENTS[name] ?? ACCENTS.amber)[scheme] }),
+    [scheme, name, black],
+  );
 };

@@ -1,19 +1,41 @@
 import { Press } from '../src/components/Press';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
-import { ScrollView, Switch, Text, useColorScheme, View } from 'react-native';
+import { ScrollView, Share, Switch, Text, ToastAndroid, useColorScheme, View } from 'react-native';
 import { Header } from '../src/components/Header';
 import { formatTimeLabel, phoneIs24h } from '../src/logic/dates';
+import { toMarkdown } from '../src/logic/markdown';
+import { ensurePermission } from '../src/notifications';
 import { useStore } from '../src/store/StoreProvider';
 import { ACCENT_NAMES, Settings, WeekStart } from '../src/store/types';
 import { s } from '../src/strings';
 import { ACCENTS, radius, space, type, useColors } from '../src/theme';
 
+// Switch row. Top level, so the Switch keeps its state (and slide animation) across re-renders.
+function Toggle({ label, help, value, onChange }: { label: string; help?: string; value: boolean; onChange: (v: boolean) => void }) {
+  const c = useColors();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 56, marginTop: space.sm, paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: radius.md, backgroundColor: c.surface }}>
+      <View style={{ flex: 1 }}>
+        <Text style={[type.body, { color: c.text }]}>{label}</Text>
+        {!!help && <Text style={[type.caption, { color: c.muted }]}>{help}</Text>}
+      </View>
+      <Switch
+        value={value}
+        onValueChange={onChange}
+        accessibilityLabel={label}
+        trackColor={{ true: c.accent, false: c.border }}
+        thumbColor={value ? c.accentText : c.muted}
+      />
+    </View>
+  );
+}
+
 export default function SettingsScreen() {
   const { data, dispatch } = useStore();
   const c = useColors();
   const set = (patch: Partial<Settings>) => dispatch({ type: 'setSettings', patch });
-  const { theme, accent, showTabCounts, autoDeleteDays, weekStart, timePresets } = data.settings;
+  const { theme, accent, showTabCounts, autoDeleteDays, weekStart, timePresets, haptics, amoled, nudgeOn, nudgeTime } = data.settings;
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
 
   const Option = ({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) => (
@@ -54,6 +76,23 @@ export default function SettingsScreen() {
       },
     });
   };
+  // Turning the nudge on is the moment we ask for notification permission; if refused it stays off.
+  const setNudge = async (on: boolean) => {
+    if (on && !(await ensurePermission())) return void ToastAndroid.show(s.notif.blocked, ToastAndroid.LONG);
+    set({ nudgeOn: on });
+  };
+  const editNudgeTime = () => {
+    const [h, m] = nudgeTime.split(':').map(Number);
+    DateTimePickerAndroid.open({
+      value: new Date(2000, 0, 1, h, m),
+      mode: 'time',
+      is24Hour: is24h,
+      onChange: (e, d) => {
+        if (e.type === 'set' && d) set({ nudgeTime: `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` });
+      },
+    });
+  };
+  const exportMarkdown = () => Share.share({ title: s.appName, message: toMarkdown(data, is24h) }).catch(() => {});
   const Head = ({ children }: { children: string }) => (
     <Text style={[type.label, { color: c.muted, marginTop: space.xl, marginBottom: space.xs }]}>{children}</Text>
   );
@@ -86,16 +125,9 @@ export default function SettingsScreen() {
         ))}
       </View>
 
-      <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 56, marginTop: space.xl, paddingHorizontal: space.md, borderRadius: radius.md, backgroundColor: c.surface }}>
-        <Text style={[type.body, { color: c.text, flex: 1 }]}>{s.settings.counts}</Text>
-        <Switch
-          value={showTabCounts}
-          onValueChange={(v) => set({ showTabCounts: v })}
-          accessibilityLabel={s.settings.counts}
-          trackColor={{ true: c.accent, false: c.border }}
-          thumbColor={showTabCounts ? c.accentText : c.muted}
-        />
-      </View>
+      <Toggle label={s.settings.amoled} help={s.settings.amoledHelp} value={amoled} onChange={(v) => set({ amoled: v })} />
+      <Toggle label={s.settings.counts} value={showTabCounts} onChange={(v) => set({ showTabCounts: v })} />
+      <Toggle label={s.settings.haptics} help={s.settings.hapticsHelp} value={haptics} onChange={(v) => set({ haptics: v })} />
 
       <Head>{s.settings.weekStart}</Head>
       <Segmented
@@ -119,12 +151,40 @@ export default function SettingsScreen() {
         </Press>
       ))}
 
+      <Head>{s.settings.nudge}</Head>
+      <Toggle label={s.settings.nudge} help={s.settings.nudgeHelp} value={nudgeOn} onChange={setNudge} />
+      {nudgeOn && (
+        <Press
+          onPress={editNudgeTime}
+          accessibilityRole="button"
+          accessibilityLabel={`${s.settings.nudgeTime}, now ${formatTimeLabel(nudgeTime, is24h)}`}
+          style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52 }}
+        >
+          <Text style={[type.body, { color: c.text, flex: 1 }]}>{s.settings.nudgeTime}</Text>
+          <Text style={[type.strong, { color: c.accentText }]}>{formatTimeLabel(nudgeTime, is24h)}</Text>
+        </Press>
+      )}
+
       <Head>{s.settings.autoDelete}</Head>
       <Text style={[type.caption, { color: c.muted }]}>{s.helper.autoDelete}</Text>
       <Option label={s.settings.off} on={autoDeleteDays === null} onPress={() => set({ autoDeleteDays: null })} />
       {([7, 14, 21, 30] as const).map((n) => (
         <Option key={n} label={s.settings.days(n)} on={autoDeleteDays === n} onPress={() => set({ autoDeleteDays: n })} />
       ))}
+
+      <Head>{s.settings.data}</Head>
+      <Press
+        onPress={exportMarkdown}
+        accessibilityRole="button"
+        accessibilityLabel={s.settings.export}
+        style={{ flexDirection: 'row', alignItems: 'center', minHeight: 56, marginTop: space.sm, paddingHorizontal: space.md, gap: space.md, borderRadius: radius.md, backgroundColor: c.surface }}
+      >
+        <MaterialCommunityIcons name="export-variant" size={24} color={c.text} />
+        <View style={{ flex: 1 }}>
+          <Text style={[type.body, { color: c.text }]}>{s.settings.export}</Text>
+          <Text style={[type.caption, { color: c.muted }]}>{s.settings.exportHelp}</Text>
+        </View>
+      </Press>
     </ScrollView>
     </View>
   );

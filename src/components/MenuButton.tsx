@@ -4,10 +4,10 @@ import { s } from '../strings';
 import { IconButton } from './Header';
 import { Sheet } from './Sheet';
 
-// Hamburger menu for the header: Calendar, Manage categories, Settings.
+// Hamburger menu for the header: Calendar, Review, History, categories, Trash, Settings.
 export function MenuButton() {
   const [open, setOpen] = useState(false);
-  const go = (path: '/categories' | '/settings' | '/calendar') => () => {
+  const go = (path: '/categories' | '/settings' | '/calendar' | '/review' | '/history' | '/trash') => () => {
     setOpen(false);
     router.push(path);
   };
@@ -20,7 +20,10 @@ export function MenuButton() {
           onClose={() => setOpen(false)}
           options={[
             { label: s.label.calendar, icon: 'calendar-month-outline', onPress: go('/calendar') },
+            { label: s.label.review, icon: 'clipboard-check-outline', onPress: go('/review') },
+            { label: s.label.history, icon: 'history', onPress: go('/history') },
             { label: s.label.manageCategories, icon: 'folder-outline', onPress: go('/categories') },
+            { label: s.label.trash, icon: 'trash-can-outline', onPress: go('/trash') },
             { label: s.label.settings, icon: 'cog-outline', onPress: go('/settings') },
           ]}
         />

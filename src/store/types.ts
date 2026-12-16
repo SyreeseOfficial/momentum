@@ -1,7 +1,11 @@
+export type Subtask = { id: string; text: string; done: boolean };
+
 export type Todo = {
   id: string;
   text: string;
   notes?: string; // edit screen only; missing in older saves
+  subtasks?: Subtask[]; // edit screen only; missing in older saves
+  touchedAt?: number; // last edit, for the stale hint; missing = createdAt
   categoryId: string; // 'inbox' or a category id
   date: string | null; // 'YYYY-MM-DD', local time
   time: string | null; // 'HH:mm'
@@ -27,14 +31,29 @@ export type Settings = {
   weekStart: WeekStart;
   timePresets: { morning: string; afternoon: string; evening: string }; // 'HH:mm'
   collapsed: string[]; // list sections the user folded; 'done' = the Completed row
+  haptics: boolean;
+  amoled: boolean; // pure black background in dark mode
+  nudgeOn: boolean; // one notification a day while todos are overdue
+  nudgeTime: string; // 'HH:mm'
 };
 
-export type AppData = { version: 1; todos: Todo[]; categories: Category[]; settings: Settings };
+export type Trashed = { todo: Todo; deletedAt: number };
+
+export type AppData = {
+  version: 1;
+  todos: Todo[];
+  categories: Category[];
+  settings: Settings;
+  trash: Trashed[]; // deleted todos, kept 30 days
+  log: Record<string, number>; // 'YYYY-MM-DD' -> todos completed that day (survives deleting the todos)
+};
 
 export const emptyData = (): AppData => ({
   version: 1,
   todos: [],
   categories: [],
+  trash: [],
+  log: {},
   settings: {
     theme: 'system',
     accent: 'amber',
@@ -43,5 +62,9 @@ export const emptyData = (): AppData => ({
     weekStart: 'system',
     timePresets: { morning: '09:00', afternoon: '14:00', evening: '19:00' },
     collapsed: ['done'], // Completed starts folded, like the spec's single row
+    haptics: true,
+    amoled: false,
+    nudgeOn: false, // off until the user turns it on (that is when we ask for notification permission)
+    nudgeTime: '09:00',
   },
 });

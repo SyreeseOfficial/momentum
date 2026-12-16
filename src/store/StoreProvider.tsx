@@ -2,7 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SplashScreen from 'expo-splash-screen';
 import { createContext, ReactNode, useContext, useEffect, useReducer, useRef, useState } from 'react';
 import { Appearance, AppState } from 'react-native';
-import { parseData } from './data';
+import { setHaptics } from '../haptics';
+import { parseData, sampleData } from './data';
 import { Action, reducer } from './reducer';
 import { AppData, emptyData } from './types';
 
@@ -29,7 +30,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const raw = await AsyncStorage.getItem(KEY);
         const parsed = parseData(raw);
         if (parsed) dispatch({ type: 'load', data: parsed });
-        else if (raw) {
+        else if (!raw) dispatch({ type: 'load', data: sampleData() }); // first run: one sample todo that teaches the gestures
+        else {
           await AsyncStorage.setItem(BACKUP, raw); // keep unreadable data, start empty
           setNotice('unreadable');
         }
@@ -47,6 +49,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     Appearance.setColorScheme(data.settings.theme === 'system' ? 'unspecified' : data.settings.theme);
   }, [data.settings.theme]);
+
+  useEffect(() => setHaptics(data.settings.haptics), [data.settings.haptics]);
 
   // Auto-delete completed: on launch, when the setting changes, and when the app comes back.
   useEffect(() => {

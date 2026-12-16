@@ -8,6 +8,7 @@ import { Press } from '../src/components/Press';
 import { TodoRow } from '../src/components/TodoRow';
 import { dayMarks, monthGrid } from '../src/logic/calendar';
 import { DAYS, fromKey, formatDateLabel, phoneIs24h, resolveWeekStart, sortInBucket, today as todayOf } from '../src/logic/dates';
+import { tick } from '../src/haptics';
 import { useStore } from '../src/store/StoreProvider';
 import { s } from '../src/strings';
 import { lift, radius, space, type, useColors } from '../src/theme';
@@ -103,7 +104,10 @@ export default function CalendarScreen() {
             now={now}
             is24h={is24h}
             noSwipe
-            onToggle={() => dispatch({ type: 'toggle', id: item.id, now: Date.now() })}
+            onToggle={() => {
+              if (!item.completed) tick();
+              dispatch({ type: 'toggle', id: item.id, now: Date.now() });
+            }}
             onDelete={() => {}}
             onOpen={() => router.push({ pathname: '/create', params: { id: item.id } })}
           />

@@ -6,7 +6,7 @@ dials: EXPRESSION 5 / MOTION 4 / DENSITY 4 (target; motion lands in Phase 4).
 
 NAV READ (unchanged, spec-mandated, no restructure proposed)
 tabs: none. Pager of pages (All, Inbox, categories) with a scrolling TabStrip, loops at both ends.
-app/ index (pager) · create (modal-style, also edit via ?id, or ?date= from the calendar) · calendar · categories · category-edit · settings
+app/ index (pager) · review · history · trash · create (modal-style, also edit via ?id, or ?date= from the calendar) · calendar · categories · category-edit · settings
 entry points: create <- FAB + row tap + calendar add bar · calendar/categories/settings <- hamburger sheet (header)
 sheets: menu, move-to-category, set-date
 android back: non-Inbox page -> Inbox; create confirms discard when text is unsent
@@ -19,3 +19,10 @@ android back: non-Inbox page -> Inbox; create confirms discard when text is unse
 - Radius: sm 8 inputs and icon cells, md 12 buttons and toast, lg 20 sheets, pill chips and FAB.
 - Elevation: `lift.low/high` (Android elevation only).
 - Rule: no inline hex in screens, no raw fontSize, no radius literals.
+
+## Feature round 2 (reminders, trash, review)
+- Menu sheet: Calendar, Review, History, Manage categories, Trash, Settings. History = per-week bars (single accent, current week full strength) + done-by-day list.
+- One global Undo bar (`UndoHost`) for delete, clear completed, category remove. Deleted todos go to Trash for 30 days.
+- Header subtitle is the only place for done-today and the soft streak (2+ days, vanishes when broken, no loss message).
+- Notifications are asked for at moment of intent only (first todo with a time, turning the nudge on). Nudge defaults off.
+- Settings: Haptics switch gates every haptic via `src/haptics.ts`. AMOLED black only affects dark mode.

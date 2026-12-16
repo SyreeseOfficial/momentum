@@ -3,10 +3,11 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Header } from '../src/components/Header';
-import { Alert, ScrollView, StyleSheet, Text, TextInput, ToastAndroid, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ICONS } from '../src/icons';
 import { validateCategoryName } from '../src/logic/validateCategoryName';
+import { useUndo } from '../src/components/UndoHost';
 import { useStore } from '../src/store/StoreProvider';
 import { s } from '../src/strings';
 import { radius, space, type, useColors } from '../src/theme';
@@ -19,6 +20,7 @@ export default function CategoryEdit() {
   const { data, dispatch } = useStore();
   const c = useColors();
   const insets = useSafeAreaInsets();
+  const showUndo = useUndo();
   const existing = data.categories.find((x) => x.id === id);
   const [name, setName] = useState(existing?.name ?? '');
   const [icon, setIcon] = useState<string | null>(existing?.icon ?? null);
@@ -35,7 +37,9 @@ export default function CategoryEdit() {
 
   const remove = () => {
     if (!existing) return;
-    const n = data.todos.filter((t) => t.categoryId === existing.id).length;
+    const todoIds = data.todos.filter((t) => t.categoryId === existing.id).map((t) => t.id);
+    const n = todoIds.length;
+    const index = data.categories.findIndex((x) => x.id === existing.id);
     Alert.alert(s.removeAsk(existing.name, n), undefined, [
       { text: s.label.cancel, style: 'cancel' },
       {
@@ -43,7 +47,7 @@ export default function CategoryEdit() {
         style: 'destructive',
         onPress: () => {
           dispatch({ type: 'removeCategory', id: existing.id });
-          ToastAndroid.show(s.removedCategory(existing.name, n), ToastAndroid.SHORT);
+          showUndo(s.removedCategory(existing.name, n), () => dispatch({ type: 'restoreCategory', category: existing, index, todoIds }));
           router.back();
         },
       },
