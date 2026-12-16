@@ -1,5 +1,6 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router, Stack } from 'expo-router';
+import { EmptyState } from '../src/components/EmptyState';
 import { MenuButton } from '../src/components/MenuButton';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -48,9 +49,7 @@ export default function Categories() {
         <MaterialCommunityIcons name="plus" size={22} color={c.onAccent} />
         <Text style={[type.strong, { color: c.onAccent, marginLeft: space.sm }]}>{s.label.newCategory}</Text>
       </Pressable>
-      {data.categories.length === 0 && (
-        <Text style={[styles.empty, { color: c.muted }]}>{s.empty.noCategories}</Text>
-      )}
+      {data.categories.length === 0 && <EmptyState icon="folder-outline" message={s.empty.noCategories} />}
       <DraggableFlatList
         data={data.categories}
         keyExtractor={(i) => i.id}
@@ -64,6 +63,5 @@ export default function Categories() {
 
 const styles = StyleSheet.create({
   new: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginHorizontal: space.screen, marginVertical: space.md, minHeight: 48, borderRadius: radius.md },
-  empty: { ...type.body, padding: space.lg, textAlign: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingHorizontal: space.screen, borderBottomWidth: StyleSheet.hairlineWidth },
 });

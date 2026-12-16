@@ -6,6 +6,7 @@ import { Alert, Animated, AppState, BackHandler, Pressable, StyleSheet, Text, To
 import DraggableFlatList from 'react-native-draggable-flatlist';
 import PagerView from 'react-native-pager-view';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { EmptyState } from '../src/components/EmptyState';
 import { MenuButton } from '../src/components/MenuButton';
 import { TabStrip } from '../src/components/TabStrip';
 import { Sheet, SheetOption } from '../src/components/Sheet';
@@ -30,7 +31,7 @@ type Item =
   | { kind: 'clear' };
 
 export default function Main() {
-  const { data, dispatch } = useStore();
+  const { data, dispatch, notice, dismissNotice } = useStore();
   const c = useColors();
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState('inbox'); // app opens on Inbox
@@ -163,7 +164,8 @@ export default function Main() {
         items.push({ kind: 'group', id: g.category.id, name: g.category.name, icon: g.category.icon ?? (g.category.id === 'inbox' ? 'inbox' : 'folder-outline') });
         g.todos.forEach((todo) => items.push({ kind: 'todo', todo, grp: null }));
       }
-    } else {
+    } else if (!message) {
+      // A message means nothing is open: the empty state replaces the empty section headings.
       const g = groupForCategoryPage(open, pageId, today);
       if (g.important.length) {
         heading('important', 'Important');
@@ -256,7 +258,7 @@ export default function Main() {
           dispatch({ type: 'reorder', ids });
         }}
         ListHeaderComponent={
-          message ? <Text style={[styles.empty, { color: c.muted }]}>{message}</Text> : undefined
+          message ? <EmptyState icon={message === s.empty.allDone ? 'check-circle-outline' : 'inbox-outline'} message={message} /> : undefined
         }
         contentContainerStyle={{ paddingBottom: insets.bottom + (selecting ? SELECT_BAR_CLEAR : FAB_CLEAR) }}
         renderItem={({ item, drag, isActive }) =>
@@ -332,6 +334,15 @@ export default function Main() {
         }}
       />
       <TabStrip tabs={tabs} current={current} onSelect={select} />
+      {notice && (
+        <View style={[styles.notice, { backgroundColor: c.surface }]}>
+          <MaterialCommunityIcons name="alert-circle-outline" size={22} color={c.danger} />
+          <Text style={[type.caption, { color: c.text, flex: 1 }]}>{s.notice[notice]}</Text>
+          <Pressable onPress={dismissNotice} accessibilityRole="button" accessibilityLabel={s.label.dismiss} hitSlop={8}>
+            <Text style={[type.strong, { color: c.accentText }]}>{s.label.dismiss}</Text>
+          </Pressable>
+        </View>
+      )}
       <PagerView
         // Remount when the tab list changes so page indexes stay correct.
         key={tabs.map((x) => x.id).join()}
@@ -459,11 +470,11 @@ function BarButton({ icon, label, disabled, onPress }: { icon: string; label: st
 const styles = StyleSheet.create({
   bar: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, padding: space.sm, borderTopWidth: StyleSheet.hairlineWidth, elevation: lift.high },
   barBtn: { flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingHorizontal: space.md, borderRadius: radius.pill },
+  notice: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.screen, paddingVertical: space.cozy },
   dots: { position: 'absolute', alignSelf: 'center', flexDirection: 'row', gap: 8 },
   dot: { width: 8, height: 8, borderRadius: 4 },
   group: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.screen, paddingTop: space.lg, paddingBottom: space.sm },
   note: { ...type.caption, paddingHorizontal: space.screen, paddingVertical: space.sm },
-  empty: { ...type.body, padding: space.lg, textAlign: 'center' },
   header: {
     flexDirection: 'row',
     alignItems: 'center',

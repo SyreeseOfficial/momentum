@@ -11,12 +11,14 @@ const BACKUP = 'momentum:data:unreadable';
 
 SplashScreen.preventAutoHideAsync();
 
-const Ctx = createContext<{ data: AppData; dispatch: (a: Action) => void }>(null as any);
+export type Notice = 'readFailed' | 'unreadable' | null;
+const Ctx = createContext<{ data: AppData; dispatch: (a: Action) => void; notice: Notice; dismissNotice: () => void }>(null as any);
 export const useStore = () => useContext(Ctx);
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [data, dispatch] = useReducer(reducer, undefined, emptyData);
   const [loaded, setLoaded] = useState(false);
+  const [notice, setNotice] = useState<Notice>(null);
   const canSave = useRef(false);
   const latest = useRef(data);
   latest.current = data;
@@ -27,10 +29,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const raw = await AsyncStorage.getItem(KEY);
         const parsed = parseData(raw);
         if (parsed) dispatch({ type: 'load', data: parsed });
-        else if (raw) await AsyncStorage.setItem(BACKUP, raw); // keep unreadable data, start empty
+        else if (raw) {
+          await AsyncStorage.setItem(BACKUP, raw); // keep unreadable data, start empty
+          setNotice('unreadable');
+        }
         canSave.current = true;
       } catch {
         // read failed: run empty but never overwrite what is on disk
+        setNotice('readFailed');
       }
       setLoaded(true);
       SplashScreen.hideAsync();
@@ -67,5 +73,5 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   if (!loaded) return null;
-  return <Ctx.Provider value={{ data, dispatch }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ data, dispatch, notice, dismissNotice: () => setNotice(null) }}>{children}</Ctx.Provider>;
 }

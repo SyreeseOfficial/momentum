@@ -8,6 +8,10 @@ export const s = {
     allDone: 'All done. Look at you. Tap + if you miss the chaos.',
     noCategories: 'No categories yet. Inbox is doing all the work. Tap New category.',
   },
+  notice: {
+    readFailed: "Couldn't read your saved todos. Saving is paused so nothing on your phone gets overwritten. Restart the app to try again.",
+    unreadable: 'Your saved todos were unreadable, so a backup copy was kept and the app started empty.',
+  },
   helper: {
     placeholder: 'What needs doing? Enter saves it.',
     pickDate: 'Pick a date first',
@@ -48,6 +52,7 @@ export const s = {
     menu: 'Menu',
     saveCategory: 'Save category',
     cancel: 'Cancel',
+    dismiss: 'Dismiss',
     undo: 'Undo',
     today: 'Today',
     tomorrow: 'Tomorrow',

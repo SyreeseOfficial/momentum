@@ -59,7 +59,7 @@
       "summary": "Empty states are bare muted text with no composed layout or action; no storage-load/error state",
       "where": "app/index.tsx, categories.tsx",
       "tell": 38,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "FINDING-006",
