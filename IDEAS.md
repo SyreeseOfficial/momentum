@@ -9,15 +9,12 @@ Top picks are starred ⭐ (best value for effort, fit the spec).
 
 ## A. Faster entry (the core)
 
-12. **Paste a bulleted/numbered list** and strip the `-`, `•`, `1.` prefixes. (S)
 15. **Recently used texts autocomplete** for repeat todos ("buy milk"). (M)
 
 ## B. Reminders and notifications
 
-21. ⭐ **Real reminder notification at the todo's time.** Right now time is label/sort only. (M)
 22. ⭐ **Notification actions**: Done, Snooze 1h, Tomorrow. (M)
 23. **Daily morning digest**: "5 today, 2 overdue" at a time you pick. (M)
-24. **Overdue nudge** once a day, not a stream. (S)
 25. **Per-todo "remind me before"** (10 min, 1 hour, 1 day). (M)
 26. **Snooze presets** in settings. (S)
 27. **Quiet hours** with no reminders. (S)
@@ -28,7 +25,6 @@ Top picks are starred ⭐ (best value for effort, fit the spec).
 ## C. The list and organizing
 
 34. **Sort within section** option: manual, time, created. (S)
-35. **Subtasks / checklist inside a todo.** ⚠️ keep optional, hidden at creation. (L)
 38. **Move several selected todos to a category** (select mode already exists, add the action). (S)
 39. **Bulk set date / flag** from select mode. (S)
 40. **Pin a category** to always be the first tab. (S)
@@ -48,38 +44,24 @@ Top picks are starred ⭐ (best value for effort, fit the spec).
 
 73. **Android Auto Backup** opt-in via app.json (free restore on a new phone). (S)
 74. **Schema versioning + migration tests** (`version: 1` exists, make migrations real before v2). (S)
-75. **Export as Markdown** (an Obsidian-friendly checklist). (S)
 76. **Import from plain text / CSV.** (S)
 77. **Optional sync** through a user-owned file (Syncthing/Drive folder), no server. (L)
 78. **Corruption recovery**: keep last-good copy of data, restore if parse fails. (S)
-79. **Trash** with 30-day restore for deleted todos. (M)
 80. **Data size / count readout** in settings. (S)
 
 ## G. Polish, feel, accessibility
 
-81. ⭐ **Completion animation** (check fills, row collapses, small haptic). (S)
-82. **Satisfying empty "all done" state** for Today. (S)
-83. **Streak / done-today counter** in the header. ⚠️ keep quiet, no guilt. (S)
-84. **Undo for every destructive action** (delete, clear completed, category delete). (M)
 85. **Font size setting** and respect for system font scale. (S)
 86. **TalkBack labels audit** on all icon buttons and rows. (M)
-87. **Reduce-motion respect** for page swipe and dots. (S)
 88. **Large tap targets audit** (48dp minimum). (S)
 89. **High-contrast theme** option. (S)
-90. **AMOLED black dark theme.** (S)
 91. **Tablet / landscape layout.** (M)
-92. **Haptics toggle** in settings. (S)
-93. **Onboarding-free first run** with one sample todo that teaches swipe + select. (S)
 94. **Keyboard shortcuts** for hardware keyboards (Enter, Ctrl+Enter). (S)
 95. **Text selection in todo text** (copy a todo). (S)
-96. **Linkify URLs, phones** in todo text; tap to open. (S)
 
 ## H. Insight, lightweight
 
-97. **Weekly review screen**: done this week, still overdue, one-tap reschedule. (M)
-98. **Completion history** list (what did I finish last Tuesday?). (S)
-99. **Stale todo hint**: flag items sitting 30+ days untouched, offer delete/someday. (M)
-100. **Simple stats** (done per week bar chart). ⚠️ low value for a solo app, do last. (M)
+All built (see Done).
 
 ---
 
@@ -88,16 +70,35 @@ Top picks are starred ⭐ (best value for effort, fit the spec).
 Built. Numbers kept so old references still work.
 
 3. ⭐ **Inline date words**: type "tomorrow", "fri", "3pm" at the end of text and it sets date/time, then strips the words. (M) _Parsed on add, hinted live under the controls; chips lose to typed words._
+12. **Paste a bulleted/numbered list** and strip the `-`, `•`, `1.` prefixes. (S) _Strips `-`, `•`, `1.` and `[ ]` prefixes; each pasted line becomes a todo._
 14. **Haptic tick on add** so you know it worked without looking. (S) _Light tick via expo-haptics._
 16. **Date presets row**: Today, Tomorrow, Next week, Weekend. (S)
 17. **Time presets**: Morning, Afternoon, Evening (9:00, 14:00, 19:00, editable). (S)
+21. ⭐ **Real reminder notification at the todo's time.** (M) _Scheduled at the todo's date + time._
+24. **Overdue nudge** once a day, not a stream. (S) _One a day at your nudge time, only while something is overdue._
 33. **Collapsible sections** (remember collapsed state). (S) _Fold state saved in settings; folds are ignored while a filter is on._
+35. **Subtasks / checklist inside a todo.** ⚠️ keep optional, hidden at creation. (L) _Edit screen only, hidden at creation._
 36. **Notes field** on a todo, edit screen only. (S) _Edit screen only. No icon on the row._
 44. **Filter chips**: Overdue, Flagged, No date. (S) _Combine (AND). Visible Clear all filters per SPEC. Current view only, not saved._
 52. **Week start day** setting. (S) _Phone / Sun / Mon / Sat. Drives the calendar grid and the Next week preset._
 53. **12h/24h follows system** for time labels. (S) _Reads the phone's real clock setting via expo-localization._
 54. **Relative labels** ("in 2 days", "3 days overdue"). (S) _Rows show '3 days overdue' and 'in 2 days'; the edit screen keeps the plain date._
 57. **Calendar month view** with dots on days that have todos. (L) _Hamburger menu, Calendar. Tap a day to list it; add bar pre-fills that day._
+75. **Export as Markdown** (an Obsidian-friendly checklist). (S) _Settings, Export as Markdown._
+79. **Trash** with 30-day restore for deleted todos. (M) _Trash screen, 30-day restore._
+81. ⭐ **Completion animation** (check fills, row collapses, small haptic). (S) _Check fills, row folds, haptic._
+82. **Satisfying empty "all done" state** for Today. (S) _Empty states for Today and All done._
+83. **Streak / done-today counter** in the header. ⚠️ keep quiet, no guilt. (S) _Quiet subtitle: done today, streak from 2 days._
+84. **Undo for every destructive action** (delete, clear completed, category delete). (M) _Undo toast (UndoHost)._
+87. **Reduce-motion respect** for page swipe and dots. (S) _Reduced motion respected in rows, press, empty state._
+90. **AMOLED black dark theme.** (S) _Settings toggle._
+92. **Haptics toggle** in settings. (S) _Settings toggle._
+93. **Onboarding-free first run** with one sample todo that teaches swipe + select. (S) _One sample todo._
+96. **Linkify URLs, phones** in todo text; tap to open. (S) _Links in todo text open on tap._
+97. **Weekly review screen**: done this week, still overdue, one-tap reschedule. (M) _Review screen._
+98. **Completion history** list (what did I finish last Tuesday?). (S) _History screen._
+99. **Stale todo hint**: flag items sitting 30+ days untouched, offer delete/someday. (M) _Review shows items untouched 30+ days._
+100. **Simple stats** (done per week bar chart). ⚠️ low value for a solo app, do last. (M) _History shows done per week._
 
 ---
 
@@ -146,14 +147,10 @@ Marked skip by you. Numbers kept so old references still work. Revisit later.
 
 ---
 
-## Suggested first five (skips removed)
+## Suggested next
 
-1. **Inline date words** (#3): faster entry, on-spec.
-2. **Real reminder notifications** (#21, #22): time is currently only a label.
-3. **Completion animation + haptic** (#81): daily-use feel.
-4. **Undo for destructive actions** (#84).
-5. **Schema migrations + tests** (#74) or **corruption recovery** (#78): cheap data safety now that backup (#71) is skipped.
-
-## Probably skip
-
-#35 subtasks, #57 month view, #100 stats. They add controls or screens and fight the "speed of entry" rule.
+1. **Notification actions** (#22): Done, Snooze, Tomorrow. Reminders exist, this finishes them.
+2. **Schema migrations + tests** (#74) or **corruption recovery** (#78): cheap data safety.
+3. **One-tap "Move all overdue to today"** (#55).
+4. **Date-only reminders at a default time** (#28).
+5. **Quiet hours** (#27).
