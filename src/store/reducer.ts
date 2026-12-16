@@ -1,11 +1,16 @@
-import { AppData, Todo } from './types';
+import { AppData, Category, Todo } from './types';
 
 export type Action =
   | { type: 'load'; data: AppData }
   | { type: 'add'; todos: Todo[] } // given in list order, first = top
   | { type: 'toggle'; id: string; now: number }
   | { type: 'delete'; ids: string[] }
-  | { type: 'restore'; todos: Todo[] };
+  | { type: 'restore'; todos: Todo[] }
+  | { type: 'addCategory'; category: Category }
+  | { type: 'editCategory'; id: string; name: string; icon: string | null }
+  | { type: 'removeCategory'; id: string } // its todos move to Inbox
+  | { type: 'reorderCategories'; ids: string[] }
+  | { type: 'moveTodos'; ids: string[]; categoryId: string };
 
 export function makeTodo(text: string, now: number, id: string): Todo {
   return {
@@ -49,5 +54,31 @@ export function reducer(state: AppData, a: Action): AppData {
       const have = new Set(state.todos.map((t) => t.id));
       return { ...state, todos: [...state.todos, ...a.todos.filter((t) => !have.has(t.id))] };
     }
+    case 'addCategory':
+      return { ...state, categories: [...state.categories, a.category] };
+    case 'editCategory':
+      return {
+        ...state,
+        categories: state.categories.map((c) =>
+          c.id === a.id ? { ...c, name: a.name, icon: a.icon } : c
+        ),
+      };
+    case 'removeCategory':
+      return {
+        ...state,
+        categories: state.categories.filter((c) => c.id !== a.id),
+        todos: state.todos.map((t) => (t.categoryId === a.id ? { ...t, categoryId: 'inbox' } : t)),
+      };
+    case 'reorderCategories': {
+      const by = new Map(state.categories.map((c) => [c.id, c]));
+      const ordered = a.ids.flatMap((id) => by.get(id) ?? []);
+      const rest = state.categories.filter((c) => !a.ids.includes(c.id));
+      return { ...state, categories: [...ordered, ...rest] };
+    }
+    case 'moveTodos':
+      return {
+        ...state,
+        todos: state.todos.map((t) => (a.ids.includes(t.id) ? { ...t, categoryId: a.categoryId } : t)),
+      };
   }
 }

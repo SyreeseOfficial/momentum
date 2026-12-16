@@ -42,3 +42,32 @@ test('parseData rejects junk and fills missing settings', () => {
   const d = parseData('{"version":1,"todos":[],"categories":[]}');
   expect(d?.settings.theme).toBe('system');
 });
+
+import { validateCategoryName } from '../src/logic/validateCategoryName';
+
+test('validateCategoryName rules', () => {
+  const cats = [{ id: 'w', name: 'Work', icon: null }];
+  expect(validateCategoryName('Home', cats)).toBeNull();
+  expect(validateCategoryName('  ', cats)).toBeTruthy();
+  expect(validateCategoryName('a'.repeat(20), cats)).toBeNull();
+  expect(validateCategoryName('a'.repeat(21), cats)).toBeTruthy();
+  expect(validateCategoryName('ALL', cats)).toBeTruthy();
+  expect(validateCategoryName('inbox', cats)).toBeTruthy();
+  expect(validateCategoryName('work', cats)).toBeTruthy();
+  expect(validateCategoryName('work', cats, 'w')).toBeNull(); // renaming itself
+});
+
+test('category reducer: add, edit, reorder, move, remove', () => {
+  let s = reducer(emptyData(), { type: 'add', todos: [t('a'), t('b')] });
+  s = reducer(s, { type: 'addCategory', category: { id: 'w', name: 'Work', icon: null } });
+  s = reducer(s, { type: 'addCategory', category: { id: 'h', name: 'Home', icon: null } });
+  s = reducer(s, { type: 'editCategory', id: 'w', name: 'Job', icon: 'briefcase' });
+  expect(s.categories[0]).toEqual({ id: 'w', name: 'Job', icon: 'briefcase' });
+  s = reducer(s, { type: 'reorderCategories', ids: ['h', 'w'] });
+  expect(s.categories.map((c) => c.id)).toEqual(['h', 'w']);
+  s = reducer(s, { type: 'moveTodos', ids: ['a', 'b'], categoryId: 'w' });
+  expect(s.todos.every((x) => x.categoryId === 'w')).toBe(true);
+  s = reducer(s, { type: 'removeCategory', id: 'w' });
+  expect(s.categories.map((c) => c.id)).toEqual(['h']);
+  expect(s.todos.every((x) => x.categoryId === 'inbox')).toBe(true);
+});

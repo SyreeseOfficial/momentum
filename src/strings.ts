@@ -19,6 +19,12 @@ export const s = {
   cleared: (n: number) => `Cleared ${n} completed ${n === 1 ? 'todo' : 'todos'}`,
   removedCategory: (name: string, n: number) =>
     `Removed ${name}. Moved ${n} ${n === 1 ? 'todo' : 'todos'} to Inbox.`,
+  categoryError: {
+    empty: 'Give it a name.',
+    long: 'Max 20 characters.',
+    reserved: 'That name is taken.',
+    duplicate: 'You already have that one.',
+  },
   label: {
     addTodo: 'Add todo',
     discardTodo: 'Discard todo',
