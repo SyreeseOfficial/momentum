@@ -82,3 +82,9 @@ describe('openCount', () => {
     expect(openCount(todos, 'all')).toBe(2);
   });
 });
+
+test('makeTodo uses the given category, Inbox by default', () => {
+  const { makeTodo } = require('../src/store/reducer');
+  expect(makeTodo('a', 1, 'x').categoryId).toBe('inbox');
+  expect(makeTodo('a', 1, 'x', 'work').categoryId).toBe('work');
+});

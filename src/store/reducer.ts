@@ -12,11 +12,11 @@ export type Action =
   | { type: 'reorderCategories'; ids: string[] }
   | { type: 'moveTodos'; ids: string[]; categoryId: string };
 
-export function makeTodo(text: string, now: number, id: string): Todo {
+export function makeTodo(text: string, now: number, id: string, categoryId = 'inbox'): Todo {
   return {
     id,
     text,
-    categoryId: 'inbox',
+    categoryId,
     date: null,
     time: null,
     important: false,

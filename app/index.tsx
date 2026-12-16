@@ -12,7 +12,7 @@ import { Todo } from '../src/store/types';
 import { s } from '../src/strings';
 import { font, space, useColors } from '../src/theme';
 
-type Item = { kind: 'todo'; todo: Todo } | { kind: 'completed-header' };
+type Item = { kind: 'todo'; todo: Todo } | { kind: 'group'; id: string; name: string; icon: string } | { kind: 'completed-header' };
 
 export default function Main() {
   const { data, dispatch } = useStore();
@@ -106,25 +106,38 @@ export default function Main() {
       .filter((t) => t.completed && !lingering.includes(t.id))
       .sort((a, b) => (b.completedAt ?? 0) - (a.completedAt ?? 0));
 
-    const items: Item[] = open.map((todo) => ({ kind: 'todo', todo }));
+    const items: Item[] = [];
+    if (pageId === 'all') {
+      // Grouped by category; empty groups are hidden.
+      const groups = [{ id: 'inbox', name: 'Inbox', icon: 'inbox' }, ...data.categories.map((x) => ({ ...x, icon: x.icon ?? 'folder-outline' }))];
+      for (const g of groups) {
+        const mine = open.filter((t) => t.categoryId === g.id);
+        if (mine.length) items.push({ kind: 'group', ...g }, ...mine.map((todo): Item => ({ kind: 'todo', todo })));
+      }
+    } else open.forEach((todo) => items.push({ kind: 'todo', todo }));
     if (done.length) {
       items.push({ kind: 'completed-header' });
       if (showCompleted) done.forEach((todo) => items.push({ kind: 'todo', todo }));
     }
 
-    const message = shown.length === 0 ? s.empty.page : open.length === 0 ? s.empty.allDone : null;
+    const message = shown.length === 0 ? (pageId === 'all' ? s.empty.all : s.empty.page) : open.length === 0 ? s.empty.allDone : null;
 
     return (
       <FlatList
         data={items}
-        keyExtractor={(i) => (i.kind === 'todo' ? i.todo.id : 'completed-header')}
+        keyExtractor={(i) => (i.kind === 'todo' ? i.todo.id : i.kind === 'group' ? 'g-' + i.id : 'completed-header')}
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
           message ? <Text style={[styles.empty, { color: c.muted }]}>{message}</Text> : undefined
         }
         contentContainerStyle={{ paddingBottom: 120 }}
         renderItem={({ item }) =>
-          item.kind === 'todo' ? (
+          item.kind === 'group' ? (
+            <View style={styles.group}>
+              <MaterialCommunityIcons name={item.icon as any} size={20} color={c.muted} />
+              <Text style={{ color: c.muted, fontSize: font.small, fontWeight: '700', marginLeft: space.sm }}>{item.name}</Text>
+            </View>
+          ) : item.kind === 'todo' ? (
             <TodoRow todo={item.todo} onToggle={() => toggle(item.todo)} onDelete={() => remove(item.todo)} />
           ) : (
             <Pressable
@@ -223,6 +236,7 @@ export default function Main() {
 const styles = StyleSheet.create({
   dots: { position: 'absolute', alignSelf: 'center', flexDirection: 'row', gap: 8 },
   dot: { width: 8, height: 8, borderRadius: 4 },
+  group: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.md, paddingTop: space.md, paddingBottom: space.xs },
   empty: { padding: space.lg, fontSize: font.body, textAlign: 'center' },
   header: {
     flexDirection: 'row',
