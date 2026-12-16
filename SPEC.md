@@ -1,6 +1,6 @@
-# Todo app: spec
+# Momentum: spec
 
-An Android todo app for one person (me). Adding a todo should be as fast as possible.
+Momentum is an Android todo app for one person (me). Adding a todo should be as fast as possible.
 
 ## The one rule
 
@@ -17,6 +17,7 @@ An Android todo app for one person (me). Adding a todo should be as fast as poss
 - Hamburger menu on every screen.
 - Select button (checklist icon) at the top right.
 - No bottom nav bar.
+- Back button: on any page other than Inbox it goes back to Inbox. On Inbox it exits the app.
 
 ## Create screen
 
@@ -76,7 +77,7 @@ Sorting inside a date heading: soonest date, then time. Todos without a time com
 
 **All page:** grouped by category. Inside each category, important first, then by date. Empty categories are hidden. One **Completed (n)** row at the bottom.
 
-**Rows:** one line of text, with the date and time on the right. Overdue todos have a red date. Category colors: none.
+**Rows:** one line of text, cut off with "..." if too long (the full text shows when you tap to edit), with the date and time on the right. Overdue todos have a red date. A todo due today whose time has passed shows a red time. Category colors: none.
 
 ## Actions
 
@@ -182,11 +183,13 @@ Labels, empty states, helper text, success messages and icons are built with the
 
 ## Still to decide
 
-- Visual style. Decide before building starts.
+- Visual style. Decided later, when the screens exist. Build with plain defaults and keep colors and fonts in one theme file so restyling is cheap.
 
 ## Not now
 
 - Reminders and notifications (wanted in a later version)
+- Recurring todos (wanted in a later version)
+- Notes, subtasks, search: todos stay one line of text
 - Sync
 - Widget
 - App icon shortcut, sharing text into the app
