@@ -1,0 +1,29 @@
+// ALL user-facing text, word for word from SPEC.md.
+export const s = {
+  appName: 'Momentum',
+  empty: {
+    page: 'Nothing here. Suspicious. Tap + and give yourself a job.',
+    all: 'Zero todos anywhere. Bold. Tap + to ruin that.',
+    today: 'Today is suspiciously empty. Tap + and fix that.',
+    allDone: 'All done. Look at you. Tap + if you miss the chaos.',
+    noCategories: 'No categories yet. Inbox is doing all the work. Tap New category.',
+  },
+  helper: {
+    placeholder: 'What needs doing? Enter saves it.',
+    pickDate: 'Pick a date first',
+    autoDelete: 'Deletes completed todos after this many days',
+  },
+  added: (cat: string) => `Added to ${cat}`,
+  deleted: (n: number) => `Deleted ${n} ${n === 1 ? 'todo' : 'todos'}`,
+  moved: (n: number, cat: string) => `Moved ${n} ${n === 1 ? 'todo' : 'todos'} to ${cat}`,
+  cleared: (n: number) => `Cleared ${n} completed ${n === 1 ? 'todo' : 'todos'}`,
+  removedCategory: (name: string, n: number) =>
+    `Removed ${name}. Moved ${n} ${n === 1 ? 'todo' : 'todos'} to Inbox.`,
+  label: {
+    addTodo: 'Add todo',
+    discardTodo: 'Discard todo',
+    keepTyping: 'Keep typing',
+    removeCategory: 'Remove category',
+    undo: 'Undo',
+  },
+};
