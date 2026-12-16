@@ -65,6 +65,136 @@ All built (see Done).
 
 ---
 
+## I. Round 2 (numbers 101-200)
+
+New batch, kept separate from A-H. Same rules: ⚠️ = could slow entry, change or drop.
+
+### I1. Entry and capture
+
+101. **Keep the draft** if you leave the create screen mid-typing; restore it next time. (S)
+102. **Add another** toggle: after Enter, stay on the create screen with an empty field for batch entry. (S)
+103. **Multi-line paste preview**: "Add 5 todos?" with a count before splitting. (S)
+104. **Auto-capitalize first letter** option. (S)
+105. **Trim and collapse whitespace** on save, reject empty/whitespace-only. (S)
+106. **Duplicate warning**: "Already have 'buy milk'" with Add anyway. ⚠️ must never block. (S)
+107. **Smart quotes / emoji picker shortcut** on the keyboard row. (S)
+108. **Inline time words with duration**: "call mom 30m" sets a reminder 30 minutes out. (M)
+109. **Inline "every" words** that set a repeat ("every mon"). Pairs with recurring (#37). (M)
+110. **Text templates**: saved todo blueprints ("Pack for trip" with subtasks). (M)
+111. **Quick-add from notification shade** via inline reply text box. (M)
+112. **Ctrl+V on a URL** fetches the page title as the todo text. ⚠️ needs network, must be async and optional. (M)
+113. **Last-add memory of date chip**: optional "keep my last date chip" for batch planning. (S)
+114. **Character count / soft length hint** when a todo gets very long, suggest moving to notes. (S)
+115. **Swipe down on create screen to dismiss** without losing the draft. (S)
+
+### I2. Reminders and notifications
+
+116. **Repeat reminder until done** ("nag" every N minutes, capped at 3). (M)
+117. **Smart snooze**: "later today" picks the next sensible hour, not a fixed 1h. (S)
+118. **Custom snooze picker** via a bottom sheet from the notification. (M)
+119. **Notification grouping** when 3+ fire at once (one summary, expand for each). (M)
+120. **Reminder sound choice** per app, plus silent option. (S)
+121. **Vibration pattern** setting for reminders. (S)
+122. **Per-category notification channel** so Android lets you mute Work separately. (M)
+123. **Reminder on exact alarm permission check**: warn if Android blocks exact alarms (Android 12+). (S)
+124. **Reschedule all reminders after reboot / app update** health check; show "N reminders scheduled" in settings. (S)
+125. **Test notification button** in settings. (S)
+126. **Location reminder** ("when I get home"). ⚠️ needs permissions, heavy, maybe never. (L)
+127. **Weekend mode**: different digest and quiet hours on Sat/Sun. (S)
+128. **Focus-mode friendly**: respect Do Not Disturb, optional "break through for flagged". (M)
+129. **Missed reminder list**: reminders that fired while the phone was off appear as a banner on open. (M)
+130. **Tap notification opens that todo** in edit, not just the app. (S)
+
+### I3. The list and UI
+
+131. **Compact vs comfortable row density** setting. (S)
+132. **Show notes preview** as one faded line under the title (toggle). (S)
+133. **Subtask progress** badge on the row ("2/5"). (S)
+134. **Row long-press menu** collecting Duplicate, Move, Flag, Date, Delete in one place. (M)
+135. **Pull to refresh** re-runs sections and midnight rollover. (S)
+136. **Scroll to top** when tapping the active tab. (S)
+137. **Sticky section headers** while scrolling. (S)
+138. **Count badges on tabs** (how many due today per category). (S)
+139. **"Next up" highlight**: the soonest dated todo gets a subtle accent. (S)
+140. **Swipe between categories wraps around** (last to first). (S)
+141. **Empty category illustration/copy** that suggests one action. (S)
+142. **Tab strip reorder** by long-press and drag. (M)
+143. **Category icon picker** with search. (S)
+144. **Sort todos with no date by newest first** option. (S)
+145. **Compact "today" header summary** ("3 left, next at 2:00 pm"). (S)
+
+### I4. Dates and time
+
+146. **Smart "Tonight"** preset that adapts to the current time. (S)
+147. **"In X" quick chips** (1h, 3h) for same-day reminders. (S)
+148. **Date picker shows weekday names** and week numbers. (S)
+149. **Holiday-aware presets**: skip to the next work day. (M)
+150. **"Next occurrence" display** on recurring todos. Needs #37. (S)
+151. **Overdue grace period**: don't turn red until the next day for date-only todos. (S)
+152. **Today section split** into Morning / Afternoon / Evening / Anytime. (M)
+153. **Time-block view**: day timeline showing todos with times. (L)
+154. **Estimate duration** on a todo (edit screen only), total shows on Today. (M)
+155. **Calendar week strip** at the top of Today for quick day jumps. (M)
+
+### I5. Data, storage, back end
+
+156. **Move storage from JSON blob to SQLite** (expo-sqlite) once todo count grows. (L)
+157. **Debounced writes** so rapid edits don't hammer storage. (S)
+158. **Atomic save**: write temp file then rename, so a crash never corrupts data. (S)
+159. **Stable IDs** (ulid/uuid) audit; no index-based references anywhere. (S)
+160. **Soft-delete everywhere** with `deletedAt` so sync/merge is possible later. (M)
+161. **`updatedAt` on every field change** for conflict resolution. (S)
+162. **Per-field change log** (last 20 edits) for recovery after a bad bulk action. (M)
+163. **Export diagnostics bundle** (settings, counts, version, no todo text). (S)
+164. **Import with merge vs replace** choice and a dry-run summary. (M)
+165. **Encrypted backup** with a passphrase. (M)
+166. **Share a single todo or list** as plain text. (S)
+167. **Scheduled local snapshots**: keep last 7 dailies in app storage, restore from settings. (M)
+168. **Storage migration runner** that logs each step and can roll back one version. (M)
+169. **Cap and compact history**: prune completion records older than N months. (S)
+170. **Offline-first CRDT sync** (long term, only if multi-device is ever wanted). (L)
+
+### I6. Performance and code health
+
+171. **Memoize row components** and verify with a 2,000-todo stress test. (S)
+172. **FlashList instead of FlatList** if long lists stutter. (M)
+173. **Cold start timing log** (dev only) to guard the "opens instantly" feel. (S)
+174. **Lazy-load screens** (calendar, review, history) off the launch path. (S)
+175. **Unit tests for date-word parser** with a table of phrases and edge cases (midnight, DST, "next fri"). (S)
+176. **Unit tests for section grouping** across timezones and week starts. (S)
+177. **Error boundary** around each screen with a "copy error" button and safe reload. (S)
+178. **Crash-safe action queue** for undo so a kill mid-action doesn't lose state. (M)
+179. **One date utility module**; ban raw `new Date()` math elsewhere (lint rule). (S)
+180. **Typed settings schema** with defaults merged on load so new settings never crash old data. (S)
+
+### I7. Accessibility, polish, feel
+
+181. **Dynamic haptic strength** setting (light / medium / off per action type). (S)
+182. **Sound on complete** (soft click), off by default. (S)
+183. **Confetti-free micro-celebration** for clearing Today (quiet, one line). ⚠️ keep no-guilt tone. (S)
+184. **Predictive back gesture** support (Android 14+). (S)
+185. **Edge-to-edge layout** with proper insets on gesture nav. (S)
+186. **Screen-reader order audit** so rows read: text, date, flag, category. (S)
+187. **Focus ring / D-pad navigation** for hardware keyboards and Android TV-style input. (M)
+188. **Dark/light schedule** (sunset auto) instead of only system. (S)
+189. **Accent color picker** from a small curated palette. (S)
+190. **Haptic on long-press hold** with a progress ring on hold-to-delete so it's discoverable. (S)
+
+### I8. Android integration and extras
+
+191. **Share todo list out** via Android share sheet as text. (S)
+192. **Open-with / deep links** (`momentum://add?text=...`) for Tasker, Shortcuts, automation apps. (S)
+193. **Tasker / intent broadcast** for add and complete. (M)
+194. **Direct Share target** for a chosen category. (M)
+195. **Material You widget colors** that follow the theme. (M)
+196. **Notification shade "Done today" progress** as a low-priority ongoing notification (opt-in). (M)
+197. **Bluetooth/car mode**: read today's list aloud via TTS. (M)
+198. **Photo attachment** on a todo (edit screen only). (M)
+199. **Share-to-Momentum from Chrome with page title + URL** as todo and note. (S)
+200. **App lock** (biometric) for privacy; off by default. ⚠️ must not delay entry from notification/widget. (M)
+
+---
+
 ## Done
 
 Built. Numbers kept so old references still work.
