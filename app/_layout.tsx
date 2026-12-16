@@ -1,3 +1,4 @@
+import '../src/interactionManagerShim';
 import { Stack } from 'expo-router';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { StoreProvider } from '../src/store/StoreProvider';
