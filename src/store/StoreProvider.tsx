@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SplashScreen from 'expo-splash-screen';
 import { createContext, ReactNode, useContext, useEffect, useReducer, useRef, useState } from 'react';
-import { AppState } from 'react-native';
+import { Appearance, AppState } from 'react-native';
 import { parseData } from './data';
 import { Action, reducer } from './reducer';
 import { AppData, emptyData } from './types';
@@ -35,6 +35,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setLoaded(true);
       SplashScreen.hideAsync();
     })();
+  }, []);
+
+  // Theme setting: force light/dark, or 'unspecified' = follow the phone. Everything else reads the scheme.
+  useEffect(() => {
+    Appearance.setColorScheme(data.settings.theme === 'system' ? 'unspecified' : data.settings.theme);
+  }, [data.settings.theme]);
+
+  // Auto-delete completed: on launch, when the setting changes, and when the app comes back.
+  useEffect(() => {
+    if (loaded) dispatch({ type: 'autoDelete', now: Date.now() });
+  }, [loaded, data.settings.autoDeleteDays]);
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (st) => st === 'active' && dispatch({ type: 'autoDelete', now: Date.now() }));
+    return () => sub.remove();
   }, []);
 
   const save = () =>

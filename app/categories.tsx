@@ -1,5 +1,6 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, Stack } from 'expo-router';
+import { MenuButton } from '../src/components/MenuButton';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import DraggableFlatList, { RenderItemParams, ScaleDecorator } from 'react-native-draggable-flatlist';
@@ -37,6 +38,7 @@ export default function Categories() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <Stack.Screen options={{ headerRight: () => <MenuButton /> }} />
       <Pressable
         onPress={() => router.push('/category-edit')}
         accessibilityRole="button"

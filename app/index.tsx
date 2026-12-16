@@ -6,6 +6,7 @@ import { Alert, Animated, AppState, BackHandler, Pressable, StyleSheet, Text, To
 import DraggableFlatList from 'react-native-draggable-flatlist';
 import PagerView from 'react-native-pager-view';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { MenuButton } from '../src/components/MenuButton';
 import { TabStrip } from '../src/components/TabStrip';
 import { Sheet, SheetOption } from '../src/components/Sheet';
 import { addDays, Bucket, dateKey, dragGroup, groupForAllPage, groupForCategoryPage, phoneIs24h, today as todayKey } from '../src/logic/dates';
@@ -317,9 +318,12 @@ export default function Main() {
                 <Text style={{ color: c.accent, fontSize: font.body }}>{s.label.cancel}</Text>
               </Pressable>
             ) : (
-              <Pressable onPress={() => setSelecting(true)} accessibilityRole="button" accessibilityLabel={s.label.selectTodos} hitSlop={8}>
-                <MaterialCommunityIcons name="format-list-checks" size={26} color={c.text} />
-              </Pressable>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+                <Pressable onPress={() => setSelecting(true)} accessibilityRole="button" accessibilityLabel={s.label.selectTodos} hitSlop={8}>
+                  <MaterialCommunityIcons name="format-list-checks" size={26} color={c.text} />
+                </Pressable>
+                <MenuButton />
+              </View>
             ),
         }}
       />
@@ -419,16 +423,6 @@ export default function Main() {
           />
         </View>
       )}
-
-      {/* Temporary entry: replaced by the hamburger menu in Step 5. */}
-      {!selecting && <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={s.label.manageCategories}
-        onPress={() => router.push('/categories')}
-        style={{ padding: space.md, paddingBottom: space.md + insets.bottom, alignItems: 'center' }}
-      >
-        <Text style={{ color: c.accent, fontSize: font.body }}>{s.label.manageCategories}</Text>
-      </Pressable>}
 
       {!selecting && <Pressable
         accessibilityRole="button"

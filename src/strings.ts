@@ -27,6 +27,14 @@ export const s = {
     reserved: 'That name is taken.',
     duplicate: 'You already have that one.',
   },
+  settings: {
+    theme: 'Theme',
+    themes: { light: 'Light', dark: 'Dark', system: 'System' },
+    counts: 'Todo counts on category tabs',
+    autoDelete: 'Auto-delete completed',
+    off: 'Off',
+    days: (n: number) => `${n} days`,
+  },
   label: {
     addTodo: 'Add todo',
     discardTodo: 'Discard todo',
@@ -34,6 +42,8 @@ export const s = {
     removeCategory: 'Remove category',
     newCategory: 'New category',
     manageCategories: 'Manage categories',
+    settings: 'Settings',
+    menu: 'Menu',
     saveCategory: 'Save category',
     cancel: 'Cancel',
     undo: 'Undo',

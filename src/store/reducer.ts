@@ -1,5 +1,5 @@
 import { reorder } from '../logic/reorder';
-import { AppData, Category, Todo } from './types';
+import { AppData, Category, Settings, Todo } from './types';
 
 export type Action =
   | { type: 'load'; data: AppData }
@@ -15,7 +15,9 @@ export type Action =
   | { type: 'update'; id: string; patch: Partial<Pick<Todo, 'text' | 'categoryId' | 'date' | 'time' | 'important'>> }
   | { type: 'patchMany'; ids: string[]; patch: Partial<Pick<Todo, 'date' | 'important'>> } // select mode
   | { type: 'completeMany'; ids: string[]; now: number } // select mode: open todos only
-  | { type: 'reorder'; ids: string[] }; // one drag group, new top-to-bottom order
+  | { type: 'reorder'; ids: string[] } // one drag group, new top-to-bottom order
+  | { type: 'setSettings'; patch: Partial<Settings> }
+  | { type: 'autoDelete'; now: number }; // drop completed todos older than the setting
 
 export function makeTodo(
   text: string,
@@ -113,5 +115,14 @@ export function reducer(state: AppData, a: Action): AppData {
       };
     case 'reorder':
       return { ...state, todos: reorder(state.todos, a.ids) };
+    case 'setSettings':
+      return { ...state, settings: { ...state.settings, ...a.patch } };
+    case 'autoDelete': {
+      const days = state.settings.autoDeleteDays;
+      if (!days) return state;
+      const cutoff = a.now - days * 86400000;
+      const keep = state.todos.filter((t) => !(t.completed && t.completedAt !== null && t.completedAt < cutoff));
+      return keep.length === state.todos.length ? state : { ...state, todos: keep };
+    }
   }
 }
