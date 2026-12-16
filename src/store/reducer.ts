@@ -12,7 +12,7 @@ export type Action =
   | { type: 'removeCategory'; id: string } // its todos move to Inbox
   | { type: 'reorderCategories'; ids: string[] }
   | { type: 'moveTodos'; ids: string[]; categoryId: string }
-  | { type: 'update'; id: string; patch: Partial<Pick<Todo, 'text' | 'categoryId' | 'date' | 'time' | 'important'>> }
+  | { type: 'update'; id: string; patch: Partial<Pick<Todo, 'text' | 'notes' | 'categoryId' | 'date' | 'time' | 'important'>> }
   | { type: 'patchMany'; ids: string[]; patch: Partial<Pick<Todo, 'date' | 'important'>> } // select mode
   | { type: 'completeMany'; ids: string[]; now: number } // select mode: open todos only
   | { type: 'reorder'; ids: string[] } // one drag group, new top-to-bottom order

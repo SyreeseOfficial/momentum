@@ -1,7 +1,8 @@
-import { Todo } from '../store/types';
+import { getCalendars } from 'expo-localization';
+import { Todo, WeekStart } from '../store/types';
 
 const pad = (n: number) => String(n).padStart(2, '0');
-const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+export const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 // 'YYYY-MM-DD' in the phone's local time.
@@ -102,6 +103,36 @@ export function formatTimeLabel(time: string, is24h: boolean): string {
   return `${h % 12 || 12}:${pad(m)} ${h < 12 ? 'AM' : 'PM'}`;
 }
 
-// Phone's 12/24h preference, as the JS engine reports it.
+// Whole days from a to b (negative if b is earlier). UTC math, so daylight saving can't shift it.
+export const daysBetween = (a: string, b: string) => {
+  const u = (k: string) => { const [y, m, d] = k.split('-').map(Number); return Date.UTC(y, m - 1, d); };
+  return Math.round((u(b) - u(a)) / 86400000);
+};
+export const weekdayOf = (k: string) => fromKey(k).getDay(); // 0 = Sunday
+
+// Next date after `k` that falls on weekday `dow` (1 to 7 days ahead, never today).
+export const nextWeekday = (k: string, dow: number) => addDays(k, ((dow - weekdayOf(k) + 6) % 7) + 1);
+// Weekend preset: the coming Saturday; on Saturday itself that is today, on Sunday the next Saturday.
+export const weekendKey = (k: string) => addDays(k, (6 - weekdayOf(k) + 7) % 7);
+// "Next week" preset: the first day of next week.
+export const nextWeekKey = (k: string, weekStart: number) => nextWeekday(k, weekStart);
+
+// Phone's week start (Android reports 1 = Sunday ... 7 = Saturday). Falls back to Monday.
+export const systemWeekStart = () => {
+  const fw = getCalendars()[0]?.firstWeekday;
+  return fw ? fw - 1 : 1;
+};
+export const resolveWeekStart = (w: WeekStart) => (w === 'system' ? systemWeekStart() : w);
+
+// What a todo row shows for its date: "3 days overdue", "in 2 days", else the plain label.
+export function formatRelativeLabel(k: string, todayKey: string): string {
+  const n = daysBetween(todayKey, k);
+  if (n < 0) return `${-n} ${n === -1 ? 'day' : 'days'} overdue`;
+  if (n >= 2 && n <= 6) return `in ${n} days`;
+  return formatDateLabel(k, todayKey);
+}
+
+// Phone's 12/24h setting. Falls back to guessing from the locale if Android doesn't say.
 export const phoneIs24h = () =>
+  getCalendars()[0]?.uses24hourClock ??
   !/AM|PM/i.test(new Date(2020, 0, 1, 15, 0).toLocaleTimeString(undefined, { hour: 'numeric' }));

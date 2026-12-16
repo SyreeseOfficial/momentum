@@ -4,10 +4,12 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useEffect, useRef, useState } from 'react';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Alert, BackHandler, KeyboardAvoidingView, ScrollView, Text, TextInput, type TextInputInstance, ToastAndroid, View } from 'react-native';
+import { Alert, BackHandler, KeyboardAvoidingView, ScrollView, StyleSheet, Text, TextInput, type TextInputInstance, ToastAndroid, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { addDays, dateKey, formatDateLabel, formatTimeLabel, phoneIs24h, today } from '../src/logic/dates';
+import * as Haptics from 'expo-haptics';
+import { addDays, dateKey, formatDateLabel, formatTimeLabel, nextWeekKey, phoneIs24h, resolveWeekStart, today, weekendKey } from '../src/logic/dates';
+import { impliedDate, parseDateWords } from '../src/logic/dateWords';
 import { splitPastedLines } from '../src/logic/splitPastedLines';
 import { makeTodo } from '../src/store/reducer';
 import { useStore } from '../src/store/StoreProvider';
@@ -18,20 +20,51 @@ const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2
 
 export default function Create() {
   const { data, dispatch } = useStore();
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, date: dateParam } = useLocalSearchParams<{ id?: string; date?: string }>(); // date: calendar's day, new todos only
   const editing = id ? data.todos.find((t) => t.id === id) : undefined; // set = edit mode
   const [cat, setCat] = useState(editing?.categoryId ?? 'inbox'); // new todos start on Inbox
   const c = useColors();
   const insets = useSafeAreaInsets();
   const [text, setText] = useState(editing?.text ?? '');
-  const [date, setDate] = useState<string | null>(editing?.date ?? null);
+  const [date, setDate] = useState<string | null>(editing ? editing.date : /^\d{4}-\d{2}-\d{2}$/.test(dateParam ?? '') ? dateParam! : null);
   const [time, setTime] = useState<string | null>(editing?.time ?? null);
   const [important, setImportant] = useState(editing?.important ?? false);
+  const [notes, setNotes] = useState(editing?.notes ?? '');
   const input = useRef<TextInputInstance>(null);
   const textRef = useRef('');
   textRef.current = text;
   const is24h = phoneIs24h();
   const todayKey = today();
+  const { timePresets, weekStart } = data.settings;
+
+  // One-tap dates. When two land on the same day (Friday: Tomorrow = Weekend) only the first lights up.
+  const datePresets = [
+    { id: 'today', label: s.label.today, date: todayKey },
+    { id: 'tomorrow', label: s.label.tomorrow, date: addDays(todayKey, 1) },
+    { id: 'nextWeek', label: s.label.nextWeek, date: nextWeekKey(todayKey, resolveWeekStart(weekStart)) },
+    { id: 'weekend', label: s.label.weekend, date: weekendKey(todayKey) },
+  ];
+  const datePreset = datePresets.find((p) => p.date === date);
+  const timeList = [
+    { id: 'morning', label: s.label.morning, value: timePresets.morning },
+    { id: 'afternoon', label: s.label.afternoon, value: timePresets.afternoon },
+    { id: 'evening', label: s.label.evening, value: timePresets.evening },
+  ];
+  const timePreset = timeList.find((p) => p.value === time);
+
+  // Date words typed at the end ("fri 3pm") beat the chips (the calendar can pre-fill a date).
+  // Hinted while typing, applied and stripped on add. Not used when editing.
+  const withWords = (line: string, now: Date) => {
+    const w = parseDateWords(line, now);
+    const d = w.date ?? date ?? (w.time ? impliedDate(w.time, now) : null);
+    return { text: w.text, date: d, time: d ? (w.time ?? time) : null, typedDate: !!w.date || (!!w.time && !date), typedTime: !!w.time };
+  };
+  const typed = splitPastedLines(text);
+  const peek = !editing && typed.length === 1 ? withWords(typed[0], new Date()) : null;
+  const hint = [
+    peek?.typedDate && peek.date ? formatDateLabel(peek.date, todayKey) : null,
+    peek?.typedTime && peek.time ? formatTimeLabel(peek.time, is24h) : null,
+  ].filter(Boolean).join(', ');
 
   // Native pickers close the keyboard; bring it back when they close.
   const pick = (mode: 'date' | 'time', onPick: (d: Date) => void) =>
@@ -51,7 +84,7 @@ export default function Create() {
     dispatch({
       type: 'update',
       id: editing.id,
-      patch: { text: lines.join(' ') || editing.text, categoryId: cat, date, time: date ? time : null, important },
+      patch: { text: lines.join(' ') || editing.text, notes: notes.trimEnd(), categoryId: cat, date, time: date ? time : null, important },
     });
   };
 
@@ -82,9 +115,15 @@ export default function Create() {
     if (editing) return close(); // enter closes in edit mode
     const lines = splitPastedLines(text);
     if (!lines.length) return; // empty + enter does nothing
-    const now = Date.now();
-    const extra = { date, time: date ? time : null, important };
-    dispatch({ type: 'add', todos: lines.map((l) => makeTodo(l, now, newId(), cat, extra)) });
+    const now = new Date();
+    dispatch({
+      type: 'add',
+      todos: lines.map((l) => {
+        const w = withWords(l, now);
+        return makeTodo(w.text, now.getTime(), newId(), cat, { date: w.date, time: w.time, important });
+      }),
+    });
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {}); // a tick: it saved, no need to look
     const name = data.categories.find((x) => x.id === cat)?.name ?? s.group.inbox;
     ToastAndroid.show(s.added(name), ToastAndroid.SHORT);
     setText('');
@@ -122,9 +161,22 @@ export default function Create() {
           textAlignVertical="top"
           style={[type.input, { color: c.text, flex: 1, paddingHorizontal: space.screen, paddingTop: space.lg }]}
         />
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.md, paddingHorizontal: space.screen, paddingBottom: space.md }}>
-          <View style={{ flex: 1 }}>
-            <ScrollView horizontal keyboardShouldPersistTaps="always" showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }}>
+        {editing && (
+          <View style={{ height: 112, paddingHorizontal: space.screen, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border }}>
+            <Text style={[type.label, { color: c.muted, paddingTop: space.cozy }]}>{s.label.notes}</Text>
+            <TextInput
+              multiline
+              value={notes}
+              onChangeText={setNotes}
+              accessibilityLabel={s.label.notes}
+              textAlignVertical="top"
+              style={[type.body, { color: c.text, flex: 1, paddingHorizontal: 0, paddingTop: space.xs }]}
+            />
+          </View>
+        )}
+        <View style={{ gap: space.sm, paddingHorizontal: space.screen, paddingBottom: space.md }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+            <ScrollView horizontal keyboardShouldPersistTaps="always" showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: space.sm }}>
               {[{ id: 'inbox', name: s.group.inbox, icon: 'inbox' as string | null }, ...data.categories].map((x) => {
                 const on = x.id === cat;
                 return (
@@ -134,7 +186,7 @@ export default function Create() {
                     accessibilityRole="button"
                     accessibilityState={{ selected: on }}
                     accessibilityLabel={`Category ${x.name}`}
-                    style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingHorizontal: space.md, marginRight: space.sm, borderRadius: radius.pill, backgroundColor: on ? c.accent : c.surface }}
+                    style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: on ? c.accent : c.surface }}
                   >
                     <MaterialCommunityIcons name={(x.icon ?? 'folder-outline') as any} size={18} color={on ? c.onAccent : c.text} />
                     <Text style={[type.body, { marginLeft: space.xs, color: on ? c.onAccent : c.text }]}>{x.name}</Text>
@@ -142,41 +194,62 @@ export default function Create() {
                 );
               })}
             </ScrollView>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.sm }}>
-              <Chip on={date === todayKey} icon="calendar-today" label={s.label.today} onPress={() => setDate(date === todayKey ? null : todayKey)} />
-              <Chip on={date === addDays(todayKey, 1)} icon="calendar-arrow-right" label={s.label.tomorrow} onPress={() => setDate(date === addDays(todayKey, 1) ? null : addDays(todayKey, 1))} />
-              {date && date !== todayKey && date !== addDays(todayKey, 1) ? (
-                <Chip on icon="calendar-edit" label={formatDateLabel(date, todayKey)} a11y={s.label.clearDate} onPress={() => setDate(null)} />
-              ) : (
-                <Chip on={false} icon="calendar-month-outline" label="" a11y={s.label.pickDate} onPress={() => pick('date', (d) => setDate(dateKey(d)))} />
-              )}
+            <Press
+              onPress={submit}
+              accessibilityRole="button"
+              accessibilityLabel={editing ? s.label.saveTodo : s.label.addTodo}
+              style={{ width: 56, height: 56, borderRadius: radius.pill, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}
+            >
+              <MaterialCommunityIcons name={editing ? 'check' : 'arrow-up'} size={28} color={c.onAccent} />
+            </Press>
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+            <ScrollView horizontal keyboardShouldPersistTaps="always" showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: space.sm }}>
+              {datePresets.map((p) => (
+                <Chip key={p.id} on={datePreset?.id === p.id} label={p.label} onPress={() => setDate(date === p.date ? null : p.date)} />
+              ))}
+            </ScrollView>
+            {date && !datePreset ? (
+              <Chip on icon="calendar-edit" label={formatDateLabel(date, todayKey)} a11y={s.label.clearDate} onPress={() => setDate(null)} />
+            ) : (
+              <Chip on={false} icon="calendar-month-outline" a11y={s.label.pickDate} onPress={() => pick('date', (d) => setDate(dateKey(d)))} />
+            )}
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+            <ScrollView horizontal keyboardShouldPersistTaps="always" showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: space.sm }}>
+              {timeList.map((p) => (
+                <Chip
+                  key={p.id}
+                  on={timePreset?.id === p.id}
+                  disabled={!date}
+                  label={p.label}
+                  a11y={`${p.label}, ${formatTimeLabel(p.value, is24h)}`}
+                  onPress={() => setTime(time === p.value ? null : p.value)}
+                />
+              ))}
               <Chip
-                on={!!time}
+                on={!!time && !timePreset}
                 disabled={!date}
                 icon="clock-outline"
-                label={time ? formatTimeLabel(time, is24h) : s.label.time}
-                a11y={time ? s.label.clearTime : s.label.pickTime}
-                onPress={() => (time ? setTime(null) : pick('time', (d) => setTime(`${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`)))}
+                label={time && !timePreset ? formatTimeLabel(time, is24h) : ''}
+                a11y={time && !timePreset ? s.label.clearTime : s.label.pickTime}
+                onPress={() => (time && !timePreset ? setTime(null) : pick('time', (d) => setTime(`${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`)))}
               />
-              <Chip on={important} icon={important ? 'flag' : 'flag-outline'} label="" a11y={s.label.important} onPress={() => setImportant(!important)} />
-            </View>
-            {!date && <Text style={[type.caption, { color: c.muted, marginTop: space.xs }]}>{s.helper.pickDate}</Text>}
+            </ScrollView>
+            <Chip on={important} icon={important ? 'flag' : 'flag-outline'} a11y={s.label.important} onPress={() => setImportant(!important)} />
           </View>
-          <Press
-            onPress={submit}
-            accessibilityRole="button"
-            accessibilityLabel={editing ? s.label.saveTodo : s.label.addTodo}
-            style={{ width: 56, height: 56, borderRadius: radius.pill, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}
-          >
-            <MaterialCommunityIcons name={editing ? 'check' : 'arrow-up'} size={28} color={c.onAccent} />
-          </Press>
+          {hint ? (
+            <Text style={[type.caption, { color: c.accentText }]}>{s.label.willSet(hint)}</Text>
+          ) : !date ? (
+            <Text style={[type.caption, { color: c.muted }]}>{s.helper.pickDate}</Text>
+          ) : null}
         </View>
       </KeyboardAvoidingView>
     </GestureDetector>
   );
 }
 
-function Chip({ on, icon, label, a11y, disabled, onPress }: { on: boolean; icon: string; label: string; a11y?: string; disabled?: boolean; onPress: () => void }) {
+function Chip({ on, icon, label = '', a11y, disabled, onPress }: { on: boolean; icon?: string; label?: string; a11y?: string; disabled?: boolean; onPress: () => void }) {
   const c = useColors();
   return (
     <Press
@@ -187,8 +260,8 @@ function Chip({ on, icon, label, a11y, disabled, onPress }: { on: boolean; icon:
       accessibilityLabel={a11y ?? label}
       style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingHorizontal: space.md, borderRadius: radius.pill, opacity: disabled ? 0.4 : 1, backgroundColor: on ? c.accent : c.surface }}
     >
-      <MaterialCommunityIcons name={icon as any} size={18} color={on ? c.onAccent : c.text} />
-      {!!label && <Text style={[type.body, { marginLeft: space.xs, color: on ? c.onAccent : c.text }]}>{label}</Text>}
+      {!!icon && <MaterialCommunityIcons name={icon as any} size={18} color={on ? c.onAccent : c.text} />}
+      {!!label && <Text style={[type.body, { marginLeft: icon ? space.xs : 0, color: on ? c.onAccent : c.text }]}>{label}</Text>}
     </Press>
   );
 }

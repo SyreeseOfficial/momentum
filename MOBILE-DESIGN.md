@@ -6,8 +6,8 @@ dials: EXPRESSION 5 / MOTION 4 / DENSITY 4 (target; motion lands in Phase 4).
 
 NAV READ (unchanged, spec-mandated, no restructure proposed)
 tabs: none. Pager of pages (All, Inbox, categories) with a scrolling TabStrip, loops at both ends.
-app/ index (pager) · create (modal-style, also edit via ?id) · categories · category-edit · settings
-entry points: create <- FAB + row tap · categories/settings <- hamburger sheet (header)
+app/ index (pager) · create (modal-style, also edit via ?id, or ?date= from the calendar) · calendar · categories · category-edit · settings
+entry points: create <- FAB + row tap + calendar add bar · calendar/categories/settings <- hamburger sheet (header)
 sheets: menu, move-to-category, set-date
 android back: non-Inbox page -> Inbox; create confirms discard when text is unsent
 

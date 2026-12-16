@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring } from 'react-native-reanimated';
 import { StyleSheet, Text, View } from 'react-native';
 import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
-import { formatDateLabel, formatTimeLabel, isOverdue, isTimePassed } from '../logic/dates';
+import { formatRelativeLabel, formatTimeLabel, isOverdue, isTimePassed } from '../logic/dates';
 import { radius, space, type, useColors } from '../theme';
 import { Todo } from '../store/types';
 
@@ -20,15 +20,16 @@ type Props = {
   selecting?: boolean; // select mode: tap selects, no swipe, no drag, no edit
   selected?: boolean;
   onSelect?: () => void;
+  noSwipe?: boolean; // no swipe-to-delete (calendar day list has no Undo bar)
 };
 
-export function TodoRow({ todo, today, now, is24h, onToggle, onDelete, onOpen, onDrag, selecting, selected, onSelect }: Props) {
+export function TodoRow({ todo, today, now, is24h, onToggle, onDelete, onOpen, onDrag, selecting, selected, onSelect, noSwipe }: Props) {
   const c = useColors();
   const overdue = isOverdue(todo, today);
   return (
     <View style={styles.card}>
     <ReanimatedSwipeable
-      enabled={!selecting}
+      enabled={!selecting && !noSwipe}
       rightThreshold={100}
       overshootRight={false}
       onSwipeableOpen={onDelete}
@@ -79,7 +80,7 @@ export function TodoRow({ todo, today, now, is24h, onToggle, onDelete, onOpen, o
           </Text>
           {todo.date && (
             <Text style={[type.caption, { marginLeft: space.sm }]}>
-              <Text style={{ color: overdue ? c.danger : c.muted }}>{formatDateLabel(todo.date, today)}</Text>
+              <Text style={{ color: overdue ? c.danger : c.muted }}>{formatRelativeLabel(todo.date, today)}</Text>
               {todo.time && (
                 <Text style={{ color: isTimePassed(todo, now) ? c.danger : c.muted }}>
                   {' '}

@@ -112,3 +112,63 @@ test('update patches fields, keeps time only with a date', () => {
   s = reducer(s, { type: 'update', id: 'a', patch: { date: null } });
   expect(s.todos[0]).toMatchObject({ date: null, time: null });
 });
+
+import { daysBetween, formatRelativeLabel, nextWeekKey, nextWeekday, resolveWeekStart, weekendKey } from '../src/logic/dates';
+import { dayMarks, monthGrid } from '../src/logic/calendar';
+import { parseData } from '../src/store/data';
+
+test('relative labels', () => {
+  expect(formatRelativeLabel('2026-12-13', T)).toBe('3 days overdue');
+  expect(formatRelativeLabel('2026-12-15', T)).toBe('1 day overdue');
+  expect(formatRelativeLabel(T, T)).toBe('Today');
+  expect(formatRelativeLabel('2026-12-17', T)).toBe('Tomorrow');
+  expect(formatRelativeLabel('2026-12-18', T)).toBe('in 2 days');
+  expect(formatRelativeLabel('2026-12-22', T)).toBe('in 6 days');
+  expect(formatRelativeLabel('2026-12-23', T)).toBe('Wed, Dec 23'); // a week out: the date reads better
+});
+
+test('daysBetween ignores daylight saving', () => {
+  expect(daysBetween('2026-03-07', '2026-03-09')).toBe(2);
+  expect(daysBetween('2026-11-01', '2026-10-30')).toBe(-2);
+});
+
+test('weekend and next week presets', () => {
+  expect(weekendKey(T)).toBe('2026-12-19'); // Wed -> Sat
+  expect(weekendKey('2026-12-19')).toBe('2026-12-19'); // Sat is the weekend
+  expect(weekendKey('2026-12-20')).toBe('2026-12-26'); // Sun -> next Sat
+  expect(nextWeekKey(T, 1)).toBe('2026-12-21'); // Mon-start
+  expect(nextWeekKey(T, 0)).toBe('2026-12-20'); // Sun-start
+  expect(nextWeekKey('2026-12-21', 1)).toBe('2026-12-28'); // on Monday: a full week out, not today
+  expect(nextWeekday(T, 3)).toBe('2026-12-23');
+  expect(resolveWeekStart(6)).toBe(6);
+});
+
+test('month grid: six weeks, honors week start, pads with neighbours', () => {
+  const sun = monthGrid(2026, 11, 0); // Dec 2026 starts on a Tuesday
+  expect(sun).toHaveLength(6);
+  expect(sun.every((w) => w.length === 7)).toBe(true);
+  expect(sun[0][0]).toBe('2026-11-29');
+  expect(sun[0][2]).toBe('2026-12-01');
+  const mon = monthGrid(2026, 11, 1);
+  expect(mon[0][0]).toBe('2026-11-30');
+  expect(mon[0][1]).toBe('2026-12-01');
+  expect(monthGrid(2026, 2, 1)[0][0]).toBe('2026-02-23'); // Mar 1 2026 is a Sunday: six days of padding
+  expect(monthGrid(2027, 0, 1)[0][0]).toBe('2026-12-28'); // across the year
+});
+
+test('day marks: open todos only, red when overdue', () => {
+  const m = dayMarks([mk('a', { date: '2026-12-10' }), mk('b', { date: T }), mk('c', { date: '2026-12-20', completed: true }), mk('d')], T);
+  expect([...m.keys()].sort()).toEqual(['2026-12-10', T]);
+  expect(m.get('2026-12-10')!.overdue).toBe(true);
+  expect(m.get(T)!.overdue).toBe(false);
+});
+
+test('older saves load with the new settings filled in', () => {
+  const old = JSON.stringify({ version: 1, todos: [{ id: 'a', text: 'x', categoryId: 'inbox' }], categories: [], settings: { theme: 'dark', timePresets: { morning: '08:00' } } });
+  const d = parseData(old)!;
+  expect(d.settings.theme).toBe('dark');
+  expect(d.settings.timePresets).toEqual({ morning: '08:00', afternoon: '14:00', evening: '19:00' });
+  expect(d.settings.collapsed).toEqual(['done']);
+  expect(d.settings.weekStart).toBe('system');
+  expect(d.todos[0].notes).toBeUndefined(); // notes are optional
+});

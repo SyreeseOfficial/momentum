@@ -14,7 +14,16 @@ export function parseData(raw: string | null): AppData | null {
       const todos = d.todos
         .filter((t: any) => isObj(t) && typeof t.id === 'string' && typeof t.text === 'string')
         .map((t: any) => (t.categoryId === 'inbox' || ids.has(t.categoryId) ? t : { ...t, categoryId: 'inbox' }));
-      return { ...emptyData(), ...d, todos, categories, settings: { ...emptyData().settings, ...(isObj(d.settings) ? d.settings : {}) } };
+      const base = emptyData().settings;
+      const st = isObj(d.settings) ? d.settings : {};
+      const settings = {
+        ...base,
+        ...st,
+        // nested values: fill what is missing so a partial save can't crash the UI
+        timePresets: { ...base.timePresets, ...(isObj(st.timePresets) ? st.timePresets : {}) },
+        collapsed: Array.isArray(st.collapsed) ? st.collapsed.filter((x: any) => typeof x === 'string') : base.collapsed,
+      };
+      return { ...emptyData(), ...d, todos, categories, settings };
     }
   } catch {}
   return null;

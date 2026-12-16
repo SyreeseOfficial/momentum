@@ -9,10 +9,11 @@ import PagerView from 'react-native-pager-view';
 import Reanimated, { FadeOut, LinearTransition, SlideInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EmptyState } from '../src/components/EmptyState';
+import { Filter, FilterRow } from '../src/components/FilterRow';
 import { Header, IconButton } from '../src/components/Header';
 import { TabStrip } from '../src/components/TabStrip';
 import { Sheet, SheetOption } from '../src/components/Sheet';
-import { addDays, Bucket, dateKey, dragGroup, groupForAllPage, groupForCategoryPage, phoneIs24h, today as todayKey } from '../src/logic/dates';
+import { addDays, Bucket, dateKey, dragGroup, groupForAllPage, groupForCategoryPage, isOverdue, phoneIs24h, today as todayKey } from '../src/logic/dates';
 import { openCount } from '../src/logic/openCount';
 import { TodoRow } from '../src/components/TodoRow';
 import { useStore } from '../src/store/StoreProvider';
@@ -27,7 +28,7 @@ const SELECT_BAR_CLEAR = 104; // one row of icon buttons
 type Item =
   | { kind: 'todo'; todo: Todo; grp: string | null } // grp: who it may trade places with, null = no drag
   | { kind: 'group'; id: string; name: string; icon: string }
-  | { kind: 'heading'; id: string; name: string; n: number }
+  | { kind: 'heading'; id: string; name: string; n: number; folded: boolean }
   | { kind: 'note'; text: string }
   | { kind: 'completed-header' }
   | { kind: 'clear' };
@@ -37,7 +38,13 @@ export default function Main() {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState('inbox'); // app opens on Inbox
-  const [showCompleted, setShowCompleted] = useState(false);
+  const [filters, setFilters] = useState<Filter[]>([]); // not saved: filters are a quick look, not a mode
+  const filtering = filters.length > 0;
+  const { collapsed } = data.settings;
+  const showCompleted = !collapsed.includes('done');
+  // Fold or open a list section; remembered across launches.
+  const fold = (id: string) =>
+    dispatch({ type: 'setSettings', patch: { collapsed: collapsed.includes(id) ? collapsed.filter((x) => x !== id) : [...collapsed, id] } });
   // Todos just ticked stay in place (struck through) for 1 second, then move to Completed.
   const [lingering, setLingering] = useState<string[]>([]);
   const timers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
@@ -57,7 +64,7 @@ export default function Main() {
     return () => { clearInterval(id); sub.remove(); };
   }, []);
   const today = todayKey(now);
-  const is24h = useRef(phoneIs24h()).current;
+  const is24h = phoneIs24h(); // re-read on every tick, so flipping the phone's clock setting shows up
 
   const pager = useRef<PagerView>(null);
   const pos = useRef(2); // raw pager position (includes the two loop clones)
@@ -124,7 +131,7 @@ export default function Main() {
     setSheet(null);
   }
   // Changing page leaves select mode.
-  useEffect(exitSelect, [current]);
+  useEffect(exitSelect, [current, filters]);
 
   function select(id: string) {
     setTab(id);
@@ -148,18 +155,34 @@ export default function Main() {
   // Everything a page shows, top to bottom.
   const buildPage = (pageId: string) => {
     const shown = data.todos.filter((t) => pageId === 'all' || t.categoryId === pageId);
-    const open = shown.filter((t) => !t.completed || lingering.includes(t.id));
+    const openAll = shown.filter((t) => !t.completed || lingering.includes(t.id));
+    const open = filtering
+      ? openAll.filter(
+          (t) =>
+            (!filters.includes('overdue') || isOverdue(t, today)) &&
+            (!filters.includes('flagged') || t.important) &&
+            (!filters.includes('nodate') || !t.date),
+        )
+      : openAll;
     const done = shown
       .filter((t) => t.completed && !lingering.includes(t.id))
       .sort((a, b) => (b.completedAt ?? 0) - (a.completedAt ?? 0));
 
     const items: Item[] = [];
     const add = (todos: Todo[], bucket: Bucket) => {
-      const canDrag = todos.length > 1;
+      const canDrag = todos.length > 1 && !filtering; // a filtered list is a partial view: no reordering
       todos.forEach((todo) => items.push({ kind: 'todo', todo, grp: canDrag ? dragGroup(todo, bucket) : null }));
     };
-    const heading = (id: string, name: string, n: number) => items.push({ kind: 'heading', id, name, n });
-    const message = shown.length === 0 ? (pageId === 'all' ? s.empty.all : s.empty.page) : open.length === 0 ? s.empty.allDone : null;
+    // While filtering, folds are ignored (a match must never hide) and empty sections drop out.
+    const folded = (id: string) => !filtering && collapsed.includes(id);
+    const heading = (id: string, name: string, n: number) => {
+      if (!filtering || n > 0) items.push({ kind: 'heading', id, name, n, folded: folded(id) });
+    };
+    const message =
+      shown.length === 0 ? (pageId === 'all' ? s.empty.all : s.empty.page)
+      : openAll.length === 0 ? s.empty.allDone
+      : open.length === 0 ? s.empty.filtered
+      : null;
 
     if (pageId === 'all') {
       // Grouped by category; empty groups are hidden.
@@ -171,21 +194,20 @@ export default function Main() {
     } else if (!message) {
       // A message means nothing is open: the empty state replaces the empty section headings.
       const g = groupForCategoryPage(open, pageId, today);
-      if (g.important.length) {
-        heading('important', s.group.important, g.important.length);
-        add(g.important, 'important');
-      }
-      heading('today', s.label.today, g.today.length);
-      add(g.today, 'today');
-      if (!g.today.length && !message) items.push({ kind: 'note', text: s.empty.today });
-      heading('tomorrow', s.label.tomorrow, g.tomorrow.length);
-      add(g.tomorrow, 'tomorrow');
-      heading('upcoming', s.group.upcoming, g.upcoming.length);
-      add(g.upcoming, 'upcoming');
-      heading('nodate', s.group.noDate, g.nodate.length);
-      add(g.nodate, 'nodate');
+      const section = (id: string, name: string, list: Todo[], bucket: Bucket) => {
+        if (id === 'important' && !list.length) return; // hidden when empty
+        heading(id, name, list.length);
+        if (folded(id)) return;
+        add(list, bucket);
+        if (id === 'today' && !list.length && !filtering) items.push({ kind: 'note', text: s.empty.today });
+      };
+      section('important', s.group.important, g.important, 'important');
+      section('today', s.label.today, g.today, 'today');
+      section('tomorrow', s.label.tomorrow, g.tomorrow, 'tomorrow');
+      section('upcoming', s.group.upcoming, g.upcoming, 'upcoming');
+      section('nodate', s.group.noDate, g.nodate, 'nodate');
     }
-    if (done.length) {
+    if (done.length && !filtering) {
       items.push({ kind: 'completed-header' });
       if (showCompleted) {
         done.forEach((todo) => items.push({ kind: 'todo', todo, grp: null }));
@@ -263,7 +285,7 @@ export default function Main() {
           dispatch({ type: 'reorder', ids });
         }}
         ListHeaderComponent={
-          message ? <EmptyState icon={message === s.empty.allDone ? 'check-circle-outline' : 'inbox-outline'} message={message} /> : undefined
+          message ? <EmptyState icon={message === s.empty.allDone ? 'check-circle-outline' : message === s.empty.filtered ? 'filter-off-outline' : 'inbox-outline'} message={message} /> : undefined
         }
         contentContainerStyle={{ paddingBottom: insets.bottom + (selecting ? SELECT_BAR_CLEAR : FAB_CLEAR) }}
         renderItem={({ item, drag, isActive }) =>
@@ -273,10 +295,19 @@ export default function Main() {
               <Text style={[type.label, { color: c.muted, marginLeft: space.sm }]}>{item.name}</Text>
             </View>
           ) : item.kind === 'heading' ? (
-            <View style={styles.group}>
+            <Press
+              onPress={() => fold(item.id)}
+              disabled={filtering}
+              accessibilityRole="button"
+              accessibilityLabel={s.label.section(item.name, item.n, item.folded)}
+              accessibilityState={{ expanded: !item.folded }}
+              style={styles.section}
+            >
               <Text style={[type.label, { color: c.muted }]}>{item.name}</Text>
               {item.n > 0 && <Text style={[type.label, { color: c.accentText, marginLeft: space.sm }]}>{item.n}</Text>}
-            </View>
+              <View style={{ flex: 1 }} />
+              {!filtering && <MaterialCommunityIcons name={item.folded ? 'chevron-right' : 'chevron-down'} size={22} color={c.muted} />}
+            </Press>
           ) : item.kind === 'note' ? (
             <Text style={[styles.note, { color: c.muted }]}>{item.text}</Text>
           ) : item.kind === 'todo' ? (
@@ -305,7 +336,7 @@ export default function Main() {
             </Press>
           ) : (
             <Press
-              onPress={() => setShowCompleted((v) => !v)}
+              onPress={() => fold('done')}
               accessibilityRole="button"
               accessibilityLabel={`Completed, ${done.length} todos`}
               style={[styles.header, { backgroundColor: c.surface }]}
@@ -335,6 +366,7 @@ export default function Main() {
         }
       />
       <TabStrip tabs={tabs} current={current} onSelect={select} />
+      <FilterRow filters={filters} onChange={setFilters} />
       {notice && (
         <View style={[styles.notice, { backgroundColor: c.surface }]}>
           <MaterialCommunityIcons name="alert-circle-outline" size={22} color={c.danger} />
@@ -484,6 +516,7 @@ const styles = StyleSheet.create({
   dots: { position: 'absolute', alignSelf: 'center', flexDirection: 'row', gap: 8 },
   dot: { width: 8, height: 8, borderRadius: 4 },
   group: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.screen, paddingTop: space.lg, paddingBottom: space.sm },
+  section: { flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingHorizontal: space.screen, paddingTop: space.sm },
   note: { ...type.caption, paddingHorizontal: space.screen, paddingVertical: space.sm },
   header: { flexDirection: 'row', alignItems: 'center', minHeight: 52, marginHorizontal: space.screen, marginTop: space.sm, paddingHorizontal: space.md, borderRadius: radius.md, },
   add: {

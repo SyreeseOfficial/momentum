@@ -9,12 +9,8 @@ Top picks are starred ⭐ (best value for effort, fit the spec).
 
 ## A. Faster entry (the core)
 
-3. ⭐ **Inline date words**: type "tomorrow", "fri", "3pm" at the end of text and it sets date/time, then strips the words. (M)
 12. **Paste a bulleted/numbered list** and strip the `-`, `•`, `1.` prefixes. (S)
-14. **Haptic tick on add** so you know it worked without looking. (S)
 15. **Recently used texts autocomplete** for repeat todos ("buy milk"). (M)
-16. **Date presets row**: Today, Tomorrow, Next week, Weekend. (S)
-17. **Time presets**: Morning, Afternoon, Evening (9:00, 14:00, 19:00, editable). (S)
 
 ## B. Reminders and notifications
 
@@ -31,24 +27,17 @@ Top picks are starred ⭐ (best value for effort, fit the spec).
 
 ## C. The list and organizing
 
-33. **Collapsible sections** (remember collapsed state). (S)
 34. **Sort within section** option: manual, time, created. (S)
 35. **Subtasks / checklist inside a todo.** ⚠️ keep optional, hidden at creation. (L)
-36. **Notes field** on a todo, edit screen only. (S)
 38. **Move several selected todos to a category** (select mode already exists, add the action). (S)
 39. **Bulk set date / flag** from select mode. (S)
 40. **Pin a category** to always be the first tab. (S)
 43. **Completed section** per page, collapsible, with "Clear all". (S)
-44. **Filter chips**: Overdue, Flagged, No date. (S)
 
 ## D. Dates and time
 
-52. **Week start day** setting. (S)
-53. **12h/24h follows system** for time labels. (S)
-54. **Relative labels** ("in 2 days", "3 days overdue"). (S)
 55. **Reschedule overdue in one tap**: "Move all overdue to today". (S)
 56. **Weekend section** instead of lumping into Upcoming. (S)
-57. **Calendar month view** with dots on days that have todos. (L)
 58. **Date range / deadline vs. start date.** (L)
 59. **Midnight rollover refresh**: sections update when the day changes while the app is open. (S)
 60. **Time zone safe dates** when traveling. (S)
@@ -91,6 +80,24 @@ Top picks are starred ⭐ (best value for effort, fit the spec).
 98. **Completion history** list (what did I finish last Tuesday?). (S)
 99. **Stale todo hint**: flag items sitting 30+ days untouched, offer delete/someday. (M)
 100. **Simple stats** (done per week bar chart). ⚠️ low value for a solo app, do last. (M)
+
+---
+
+## Done
+
+Built. Numbers kept so old references still work.
+
+3. ⭐ **Inline date words**: type "tomorrow", "fri", "3pm" at the end of text and it sets date/time, then strips the words. (M) _Parsed on add, hinted live under the controls; chips lose to typed words._
+14. **Haptic tick on add** so you know it worked without looking. (S) _Light tick via expo-haptics._
+16. **Date presets row**: Today, Tomorrow, Next week, Weekend. (S)
+17. **Time presets**: Morning, Afternoon, Evening (9:00, 14:00, 19:00, editable). (S)
+33. **Collapsible sections** (remember collapsed state). (S) _Fold state saved in settings; folds are ignored while a filter is on._
+36. **Notes field** on a todo, edit screen only. (S) _Edit screen only. No icon on the row._
+44. **Filter chips**: Overdue, Flagged, No date. (S) _Combine (AND). Visible Clear all filters per SPEC. Current view only, not saved._
+52. **Week start day** setting. (S) _Phone / Sun / Mon / Sat. Drives the calendar grid and the Next week preset._
+53. **12h/24h follows system** for time labels. (S) _Reads the phone's real clock setting via expo-localization._
+54. **Relative labels** ("in 2 days", "3 days overdue"). (S) _Rows show '3 days overdue' and 'in 2 days'; the edit screen keeps the plain date._
+57. **Calendar month view** with dots on days that have todos. (L) _Hamburger menu, Calendar. Tap a day to list it; add bar pre-fills that day._
 
 ---
 

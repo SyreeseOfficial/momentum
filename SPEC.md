@@ -27,8 +27,9 @@ Controls:
 
 - Text
 - Category chips, **Inbox** selected by default, whichever page I came from
-- Date: Today, Tomorrow, calendar (optional). Past dates are allowed and show as overdue.
-- Time (optional, only with a date)
+- Date: Today, Tomorrow, Next week (first day of the week), Weekend (coming Saturday), calendar (optional). Past dates are allowed and show as overdue.
+- Time (optional, only with a date): Morning, Afternoon, Evening presets (9:00, 14:00, 19:00, editable in Settings), or pick one.
+- Date words at the end of the text ("fri", "tomorrow 3pm") set the date and time and are removed when the todo is added. They beat the chips. A hint shows while typing.
 - Important flag icon (optional)
 
 Creating:
@@ -38,6 +39,7 @@ Creating:
 - Show "Added to Inbox" (or the category name).
 - Category, date, time and flag all reset after each todo.
 - Enter on an empty field does nothing.
+- A light haptic tick confirms each add.
 - Pasting several lines makes one todo per line. They all get the chosen category, date, time and flag.
 - Swipe down or press Back to return to the list, on the page you came from.
 - If there is unsent text, ask: **Discard todo** or **Keep typing**.
@@ -45,6 +47,7 @@ Creating:
 
 Editing:
 
+- Edit screen also has a Notes field (not on the create screen, not shown on the list).
 - Tap a todo to open it.
 - Changes save when the screen closes (swipe down, Back or enter). No popup.
 - Clearing all the text keeps the old text.
@@ -71,13 +74,15 @@ Category pages (including Inbox) are one scrolling list with these headings, in 
 5. **No date**: newest first
 6. **Completed (n)**: one collapsed row, tap to open
 
+Tap any heading to fold it; the fold is remembered.
+
 Headings 2 to 5 always show, even when empty. There are no filter buttons. Each todo is listed once: important todos appear only under **Important**, not under their date heading.
 
 Sorting inside a date heading: soonest date, then time. Todos without a time come after timed ones.
 
 **All page:** grouped by category. Inside each category, important first, then by date. Empty categories are hidden. One **Completed (n)** row at the bottom.
 
-**Rows:** one line of text, cut off with "..." if too long (the full text shows when you tap to edit), with the date and time on the right. Overdue todos have a red date. A todo due today whose time has passed shows a red time. Category colors: none.
+**Rows:** one line of text, cut off with "..." if too long (the full text shows when you tap to edit), with the date and time on the right. Dates read "3 days overdue" and "in 2 days" (up to 6 days out). Overdue todos have a red date. A todo due today whose time has passed shows a red time. Category colors: none.
 
 ## Actions
 
@@ -143,7 +148,7 @@ A whole-page message sits at the top of the page and replaces the Today message.
 
 **Icons:** all from one set in one outline style (MaterialCommunityIcons, included with Expo).
 
-**Filters:** there are none. If one is ever added, it comes with a visible **Clear all filters** button.
+**Filters:** Overdue, Flagged, No date chips under the tabs. They combine (all must match), apply to the current view only and aren't saved. While any is on, **Clear all filters** is visible, empty headings hide, folds are ignored, Completed is hidden and reordering is off.
 
 ## Categories
 
@@ -156,6 +161,7 @@ A whole-page message sits at the top of the page and replaces the Today message.
 
 ## Hamburger menu
 
+- Calendar (month grid, dots on days with open todos, tap a day to list it, add bar starts a todo on that day)
 - Manage categories
 - Settings
 
@@ -165,12 +171,14 @@ A whole-page message sits at the top of the page and replaces the Today message.
 |---|---|---|
 | Theme | Light, Dark, System | System |
 | Todo counts on category tabs | On, Off | Off |
+| Week starts on | Phone, Sun, Mon, Sat | Phone |
+| Time presets | Morning, Afternoon, Evening times | 9:00, 14:00, 19:00 |
 | Auto-delete completed | Off, 7, 14, 21, 30 days | Off |
 
 ## Tech
 
 - Expo (React Native), installed on my phone as an APK.
-- Portrait only. Times follow the phone's 12/24-hour setting.
+- Portrait only. Times follow the phone's 12/24-hour setting (read through expo-localization).
 - Data stored on the phone. No accounts, no server, works offline.
 
 ## Build order
@@ -191,7 +199,7 @@ Labels, empty states, helper text, success messages and icons are built with the
 
 - Reminders and notifications (wanted in a later version)
 - Recurring todos (wanted in a later version)
-- Notes, subtasks, search: todos stay one line of text
+- Subtasks, search: todos stay one line of text (notes live only on the edit screen)
 - Sync
 - Widget
 - App icon shortcut, sharing text into the app
