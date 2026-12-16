@@ -27,7 +27,7 @@ Controls:
 
 - Text
 - Category chips, **Inbox** selected by default, whichever page I came from
-- Date: Today, Tomorrow, calendar (optional)
+- Date: Today, Tomorrow, calendar (optional). Past dates are allowed and show as overdue.
 - Time (optional, only with a date)
 - Important flag icon (optional)
 
@@ -150,7 +150,8 @@ A whole-page message sits at the top of the page and replaces the Today message.
 - Add, rename, remove, drag to reorder.
 - Each category can have an icon (optional), picked from a grid from the same icon set.
 - Icons show on the create screen chips, All page group headings, Manage categories and the move-to-category list. Tabs show the name only.
-- All and Inbox are fixed and can't be removed.
+- All and Inbox are fixed and can't be removed. A fresh install has only these two.
+- Names must be unique, up to 20 characters, and can't be All or Inbox. A short error shows if broken.
 - Removing a category asks first (shows how many todos will move), then moves its todos to Inbox.
 
 ## Hamburger menu
@@ -169,6 +170,7 @@ A whole-page message sits at the top of the page and replaces the Today message.
 ## Tech
 
 - Expo (React Native), installed on my phone as an APK.
+- Portrait only. Times follow the phone's 12/24-hour setting.
 - Data stored on the phone. No accounts, no server, works offline.
 
 ## Build order
