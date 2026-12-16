@@ -1,3 +1,4 @@
+import { reorder } from '../logic/reorder';
 import { AppData, Category, Todo } from './types';
 
 export type Action =
@@ -10,9 +11,17 @@ export type Action =
   | { type: 'editCategory'; id: string; name: string; icon: string | null }
   | { type: 'removeCategory'; id: string } // its todos move to Inbox
   | { type: 'reorderCategories'; ids: string[] }
-  | { type: 'moveTodos'; ids: string[]; categoryId: string };
+  | { type: 'moveTodos'; ids: string[]; categoryId: string }
+  | { type: 'update'; id: string; patch: Partial<Pick<Todo, 'text' | 'categoryId' | 'date' | 'time' | 'important'>> }
+  | { type: 'reorder'; ids: string[] }; // one drag group, new top-to-bottom order
 
-export function makeTodo(text: string, now: number, id: string, categoryId = 'inbox'): Todo {
+export function makeTodo(
+  text: string,
+  now: number,
+  id: string,
+  categoryId = 'inbox',
+  extra: Partial<Pick<Todo, 'date' | 'time' | 'important'>> = {}
+): Todo {
   return {
     id,
     text,
@@ -24,6 +33,7 @@ export function makeTodo(text: string, now: number, id: string, categoryId = 'in
     completedAt: null,
     createdAt: now,
     order: 0,
+    ...extra,
   };
 }
 
@@ -80,5 +90,16 @@ export function reducer(state: AppData, a: Action): AppData {
         ...state,
         todos: state.todos.map((t) => (a.ids.includes(t.id) ? { ...t, categoryId: a.categoryId } : t)),
       };
+    case 'update':
+      return {
+        ...state,
+        todos: state.todos.map((t) => {
+          if (t.id !== a.id) return t;
+          const n = { ...t, ...a.patch };
+          return n.date ? n : { ...n, time: null }; // time needs a date
+        }),
+      };
+    case 'reorder':
+      return { ...state, todos: reorder(state.todos, a.ids) };
   }
 }

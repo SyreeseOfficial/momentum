@@ -1,10 +1,12 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, BackHandler, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, AppState, BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
+import DraggableFlatList from 'react-native-draggable-flatlist';
 import PagerView from 'react-native-pager-view';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TabStrip } from '../src/components/TabStrip';
+import { Bucket, dragGroup, groupForAllPage, groupForCategoryPage, phoneIs24h, today as todayKey } from '../src/logic/dates';
 import { openCount } from '../src/logic/openCount';
 import { TodoRow } from '../src/components/TodoRow';
 import { useStore } from '../src/store/StoreProvider';
@@ -12,7 +14,12 @@ import { Todo } from '../src/store/types';
 import { s } from '../src/strings';
 import { font, space, useColors } from '../src/theme';
 
-type Item = { kind: 'todo'; todo: Todo } | { kind: 'group'; id: string; name: string; icon: string } | { kind: 'completed-header' };
+type Item =
+  | { kind: 'todo'; todo: Todo; grp: string | null } // grp: who it may trade places with, null = no drag
+  | { kind: 'group'; id: string; name: string; icon: string }
+  | { kind: 'heading'; id: string; name: string }
+  | { kind: 'note'; text: string }
+  | { kind: 'completed-header' };
 
 export default function Main() {
   const { data, dispatch } = useStore();
@@ -25,6 +32,17 @@ export default function Main() {
   const timers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const [undo, setUndo] = useState<{ todos: Todo[]; msg: string } | null>(null);
   const undoTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  // Re-check the clock every 30s and when the app comes back, so todos change headings at midnight.
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const tick = () => setNow(new Date());
+    const id = setInterval(tick, 30000);
+    const sub = AppState.addEventListener('change', (st) => st === 'active' && tick());
+    return () => { clearInterval(id); sub.remove(); };
+  }, []);
+  const today = todayKey(now);
+  const is24h = useRef(phoneIs24h()).current;
 
   const pager = useRef<PagerView>(null);
   const pos = useRef(2); // raw pager position (includes the two loop clones)
@@ -100,45 +118,88 @@ export default function Main() {
 
   const renderPage = (pageId: string) => {
     const shown = data.todos.filter((t) => pageId === 'all' || t.categoryId === pageId);
-    const byOrder = [...shown].sort((a, b) => b.order - a.order);
-    const open = byOrder.filter((t) => !t.completed || lingering.includes(t.id));
-    const done = byOrder
+    const open = shown.filter((t) => !t.completed || lingering.includes(t.id));
+    const done = shown
       .filter((t) => t.completed && !lingering.includes(t.id))
       .sort((a, b) => (b.completedAt ?? 0) - (a.completedAt ?? 0));
 
     const items: Item[] = [];
-    if (pageId === 'all') {
-      // Grouped by category; empty groups are hidden.
-      const groups = [{ id: 'inbox', name: 'Inbox', icon: 'inbox' }, ...data.categories.map((x) => ({ ...x, icon: x.icon ?? 'folder-outline' }))];
-      for (const g of groups) {
-        const mine = open.filter((t) => t.categoryId === g.id);
-        if (mine.length) items.push({ kind: 'group', ...g }, ...mine.map((todo): Item => ({ kind: 'todo', todo })));
-      }
-    } else open.forEach((todo) => items.push({ kind: 'todo', todo }));
-    if (done.length) {
-      items.push({ kind: 'completed-header' });
-      if (showCompleted) done.forEach((todo) => items.push({ kind: 'todo', todo }));
-    }
-
+    const add = (todos: Todo[], bucket: Bucket) => {
+      const canDrag = todos.length > 1;
+      todos.forEach((todo) => items.push({ kind: 'todo', todo, grp: canDrag ? dragGroup(todo, bucket) : null }));
+    };
+    const heading = (id: string, name: string) => items.push({ kind: 'heading', id, name });
     const message = shown.length === 0 ? (pageId === 'all' ? s.empty.all : s.empty.page) : open.length === 0 ? s.empty.allDone : null;
 
+    if (pageId === 'all') {
+      // Grouped by category; empty groups are hidden.
+      const groups = [{ id: 'inbox', name: 'Inbox', icon: 'inbox' as string | null }, ...data.categories];
+      for (const g of groupForAllPage(open, groups, today)) {
+        items.push({ kind: 'group', id: g.category.id, name: g.category.name, icon: g.category.icon ?? (g.category.id === 'inbox' ? 'inbox' : 'folder-outline') });
+        g.todos.forEach((todo) => items.push({ kind: 'todo', todo, grp: null }));
+      }
+    } else {
+      const g = groupForCategoryPage(open, pageId, today);
+      if (g.important.length) {
+        heading('important', 'Important');
+        add(g.important, 'important');
+      }
+      heading('today', 'Today');
+      add(g.today, 'today');
+      if (!g.today.length && !message) items.push({ kind: 'note', text: s.empty.today });
+      heading('tomorrow', 'Tomorrow');
+      add(g.tomorrow, 'tomorrow');
+      heading('upcoming', 'Upcoming');
+      add(g.upcoming, 'upcoming');
+      heading('nodate', 'No date');
+      add(g.nodate, 'nodate');
+    }
+    if (done.length) {
+      items.push({ kind: 'completed-header' });
+      if (showCompleted) done.forEach((todo) => items.push({ kind: 'todo', todo, grp: null }));
+    }
+
     return (
-      <FlatList
+      <DraggableFlatList
         data={items}
-        keyExtractor={(i) => (i.kind === 'todo' ? i.todo.id : i.kind === 'group' ? 'g-' + i.id : 'completed-header')}
+        keyExtractor={(i) => (i.kind === 'todo' ? i.todo.id : i.kind === 'note' ? 'note' : i.kind === 'completed-header' ? 'completed-header' : i.kind + '-' + i.id)}
         keyboardShouldPersistTaps="handled"
+        activationDistance={10}
+        onDragEnd={({ data: next, from }) => {
+          const key = items[from]?.kind === 'todo' ? (items[from] as { grp: string | null }).grp : null;
+          if (!key) return;
+          const ids = next.flatMap((i) => (i.kind === 'todo' && i.grp === key ? i.todo.id : []));
+          dispatch({ type: 'reorder', ids });
+        }}
         ListHeaderComponent={
           message ? <Text style={[styles.empty, { color: c.muted }]}>{message}</Text> : undefined
         }
         contentContainerStyle={{ paddingBottom: 120 }}
-        renderItem={({ item }) =>
+        renderItem={({ item, drag, isActive }) =>
           item.kind === 'group' ? (
             <View style={styles.group}>
               <MaterialCommunityIcons name={item.icon as any} size={20} color={c.muted} />
               <Text style={{ color: c.muted, fontSize: font.small, fontWeight: '700', marginLeft: space.sm }}>{item.name}</Text>
             </View>
+          ) : item.kind === 'heading' ? (
+            <View style={styles.group}>
+              <Text style={{ color: c.muted, fontSize: font.small, fontWeight: '700' }}>{item.name}</Text>
+            </View>
+          ) : item.kind === 'note' ? (
+            <Text style={[styles.note, { color: c.muted }]}>{item.text}</Text>
           ) : item.kind === 'todo' ? (
-            <TodoRow todo={item.todo} onToggle={() => toggle(item.todo)} onDelete={() => remove(item.todo)} />
+            <View style={{ opacity: isActive ? 0.85 : 1 }}>
+              <TodoRow
+                todo={item.todo}
+                today={today}
+                now={now}
+                is24h={is24h}
+                onToggle={() => toggle(item.todo)}
+                onDelete={() => remove(item.todo)}
+                onOpen={() => router.push({ pathname: '/create', params: { id: item.todo.id } })}
+                onDrag={item.grp ? drag : undefined}
+              />
+            </View>
           ) : (
             <Pressable
               onPress={() => setShowCompleted((v) => !v)}
@@ -237,6 +298,7 @@ const styles = StyleSheet.create({
   dots: { position: 'absolute', alignSelf: 'center', flexDirection: 'row', gap: 8 },
   dot: { width: 8, height: 8, borderRadius: 4 },
   group: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.md, paddingTop: space.md, paddingBottom: space.xs },
+  note: { paddingHorizontal: space.md, paddingVertical: space.sm, fontSize: font.small },
   empty: { padding: space.lg, fontSize: font.body, textAlign: 'center' },
   header: {
     flexDirection: 'row',

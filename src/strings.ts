@@ -37,5 +37,12 @@ export const s = {
     saveCategory: 'Save category',
     cancel: 'Cancel',
     undo: 'Undo',
+    today: 'Today',
+    tomorrow: 'Tomorrow',
+    pickDate: 'Pick a date',
+    clearDate: 'Clear date',
+    pickTime: 'Pick a time',
+    clearTime: 'Clear time',
+    important: 'Mark important',
   },
 };
