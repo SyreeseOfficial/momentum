@@ -18,3 +18,7 @@ export const dark: Colors = {
 };
 export const space = { xs: 4, sm: 8, md: 16, lg: 24 };
 export const font = { body: 16, small: 13, title: 22 };
+
+import { useColorScheme } from 'react-native';
+// Step 5 will read the Theme setting here; for now it follows the phone.
+export const useColors = (): Colors => (useColorScheme() === 'dark' ? dark : light);

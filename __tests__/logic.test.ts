@@ -1,0 +1,44 @@
+import { splitPastedLines } from '../src/logic/splitPastedLines';
+import { parseData } from '../src/store/data';
+import { makeTodo, reducer } from '../src/store/reducer';
+import { emptyData } from '../src/store/types';
+
+const t = (id: string, text = id) => makeTodo(text, 1, id);
+
+test('splitPastedLines trims and drops empty lines', () => {
+  expect(splitPastedLines('a\n\n  b  \r\n   \nc')).toEqual(['a', 'b', 'c']);
+  expect(splitPastedLines('  \n ')).toEqual([]);
+});
+
+test('add keeps paste order, newest batch on top', () => {
+  let s = reducer(emptyData(), { type: 'add', todos: [t('a')] });
+  s = reducer(s, { type: 'add', todos: [t('b'), t('c')] });
+  const byOrder = [...s.todos].sort((x, y) => y.order - x.order).map((x) => x.id);
+  expect(byOrder).toEqual(['b', 'c', 'a']);
+});
+
+test('toggle completes and restores', () => {
+  let s = reducer(emptyData(), { type: 'add', todos: [t('a')] });
+  s = reducer(s, { type: 'toggle', id: 'a', now: 99 });
+  expect(s.todos[0]).toMatchObject({ completed: true, completedAt: 99 });
+  s = reducer(s, { type: 'toggle', id: 'a', now: 100 });
+  expect(s.todos[0]).toMatchObject({ completed: false, completedAt: null });
+});
+
+test('delete then restore brings the todo back once', () => {
+  let s = reducer(emptyData(), { type: 'add', todos: [t('a'), t('b')] });
+  const gone = s.todos.filter((x) => x.id === 'a');
+  s = reducer(s, { type: 'delete', ids: ['a'] });
+  expect(s.todos.map((x) => x.id)).toEqual(['b']);
+  s = reducer(s, { type: 'restore', todos: gone });
+  s = reducer(s, { type: 'restore', todos: gone });
+  expect(s.todos.map((x) => x.id).sort()).toEqual(['a', 'b']);
+});
+
+test('parseData rejects junk and fills missing settings', () => {
+  expect(parseData(null)).toBeNull();
+  expect(parseData('{oops')).toBeNull();
+  expect(parseData('{"version":2,"todos":[],"categories":[]}')).toBeNull();
+  const d = parseData('{"version":1,"todos":[],"categories":[]}');
+  expect(d?.settings.theme).toBe('system');
+});
