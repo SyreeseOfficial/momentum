@@ -1,7 +1,7 @@
+import { Press } from './Press';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable } from 'react-native';
 import { s } from '../strings';
 import { useColors } from '../theme';
 import { Sheet } from './Sheet';
@@ -16,9 +16,9 @@ export function MenuButton() {
   };
   return (
     <>
-      <Pressable onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel={s.label.menu} hitSlop={8}>
+      <Press onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel={s.label.menu} hitSlop={8}>
         <MaterialCommunityIcons name="menu" size={26} color={c.text} />
-      </Pressable>
+      </Press>
       {open && (
         <Sheet
           title={s.label.menu}

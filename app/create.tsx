@@ -1,8 +1,9 @@
+import { Press } from '../src/components/Press';
 import { router, useLocalSearchParams } from 'expo-router';
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useEffect, useRef, useState } from 'react';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Alert, BackHandler, Pressable, ScrollView, Text, TextInput, type TextInputInstance, ToastAndroid, View } from 'react-native';
+import { Alert, BackHandler, ScrollView, Text, TextInput, type TextInputInstance, ToastAndroid, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { addDays, dateKey, formatDateLabel, formatTimeLabel, phoneIs24h, today } from '../src/logic/dates';
@@ -83,7 +84,7 @@ export default function Create() {
     const now = Date.now();
     const extra = { date, time: date ? time : null, important };
     dispatch({ type: 'add', todos: lines.map((l) => makeTodo(l, now, newId(), cat, extra)) });
-    const name = data.categories.find((x) => x.id === cat)?.name ?? 'Inbox';
+    const name = data.categories.find((x) => x.id === cat)?.name ?? s.group.inbox;
     ToastAndroid.show(s.added(name), ToastAndroid.SHORT);
     setText('');
     setCat('inbox'); // everything resets after each add
@@ -116,10 +117,10 @@ export default function Create() {
           style={[type.input, { color: c.text }]}
         />
         <ScrollView horizontal keyboardShouldPersistTaps="always" showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginTop: space.md }}>
-          {[{ id: 'inbox', name: 'Inbox', icon: 'inbox' as string | null }, ...data.categories].map((x) => {
+          {[{ id: 'inbox', name: s.group.inbox, icon: 'inbox' as string | null }, ...data.categories].map((x) => {
             const on = x.id === cat;
             return (
-              <Pressable
+              <Press
                 key={x.id}
                 onPress={() => setCat(x.id)}
                 accessibilityRole="button"
@@ -129,7 +130,7 @@ export default function Create() {
               >
                 <MaterialCommunityIcons name={(x.icon ?? 'folder-outline') as any} size={18} color={on ? c.onAccent : c.text} />
                 <Text style={[type.body, { marginLeft: space.xs, color: on ? c.onAccent : c.text }]}>{x.name}</Text>
-              </Pressable>
+              </Press>
             );
           })}
         </ScrollView>
@@ -149,7 +150,7 @@ export default function Create() {
             on={!!time}
             disabled={!date}
             icon="clock-outline"
-            label={time ? formatTimeLabel(time, is24h) : 'Time'}
+            label={time ? formatTimeLabel(time, is24h) : s.label.time}
             a11y={time ? s.label.clearTime : s.label.pickTime}
             onPress={() => (time ? setTime(null) : pick('time', (d) => setTime(`${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`)))}
           />
@@ -164,7 +165,7 @@ export default function Create() {
 function Chip({ on, icon, label, a11y, disabled, onPress }: { on: boolean; icon: string; label: string; a11y?: string; disabled?: boolean; onPress: () => void }) {
   const c = useColors();
   return (
-    <Pressable
+    <Press
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
@@ -174,6 +175,6 @@ function Chip({ on, icon, label, a11y, disabled, onPress }: { on: boolean; icon:
     >
       <MaterialCommunityIcons name={icon as any} size={18} color={on ? c.onAccent : c.text} />
       {!!label && <Text style={[type.body, { marginLeft: space.xs, color: on ? c.onAccent : c.text }]}>{label}</Text>}
-    </Pressable>
+    </Press>
   );
 }

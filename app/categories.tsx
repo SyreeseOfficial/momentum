@@ -1,8 +1,9 @@
+import { Press } from '../src/components/Press';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router, Stack } from 'expo-router';
 import { EmptyState } from '../src/components/EmptyState';
 import { MenuButton } from '../src/components/MenuButton';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import DraggableFlatList, { RenderItemParams, ScaleDecorator } from 'react-native-draggable-flatlist';
 import { useStore } from '../src/store/StoreProvider';
@@ -17,7 +18,7 @@ export default function Categories() {
 
   const renderItem = ({ item, drag, isActive }: RenderItemParams<Category>) => (
     <ScaleDecorator>
-      <Pressable
+      <Press
         onPress={() => router.push({ pathname: '/category-edit', params: { id: item.id } })}
         accessibilityRole="button"
         accessibilityLabel={`Edit ${item.name}`}
@@ -25,22 +26,22 @@ export default function Categories() {
       >
         <MaterialCommunityIcons name={(item.icon as any) ?? 'folder-outline'} size={24} color={c.text} />
         <Text style={[type.body, { color: c.text, flex: 1, marginLeft: space.md }]}>{item.name}</Text>
-        <Pressable
+        <Press
           onPressIn={drag}
           hitSlop={8}
           accessibilityRole="button"
           accessibilityLabel={`Reorder ${item.name}`}
         >
           <MaterialCommunityIcons name="drag-horizontal-variant" size={28} color={c.muted} />
-        </Pressable>
-      </Pressable>
+        </Press>
+      </Press>
     </ScaleDecorator>
   );
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <Stack.Screen options={{ headerRight: () => <MenuButton /> }} />
-      <Pressable
+      <Press
         onPress={() => router.push('/category-edit')}
         accessibilityRole="button"
         accessibilityLabel={s.label.newCategory}
@@ -48,7 +49,7 @@ export default function Categories() {
       >
         <MaterialCommunityIcons name="plus" size={22} color={c.onAccent} />
         <Text style={[type.strong, { color: c.onAccent, marginLeft: space.sm }]}>{s.label.newCategory}</Text>
-      </Pressable>
+      </Press>
       {data.categories.length === 0 && <EmptyState icon="folder-outline" message={s.empty.noCategories} />}
       <DraggableFlatList
         data={data.categories}

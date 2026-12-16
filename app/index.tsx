@@ -1,10 +1,12 @@
+import { Press } from '../src/components/Press';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Animated, AppState, BackHandler, Pressable, StyleSheet, Text, ToastAndroid, View } from 'react-native';
+import { Alert, Animated, AppState, BackHandler, StyleSheet, Text, ToastAndroid, View } from 'react-native';
 import DraggableFlatList from 'react-native-draggable-flatlist';
 import PagerView from 'react-native-pager-view';
+import Reanimated, { FadeOut, LinearTransition, SlideInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EmptyState } from '../src/components/EmptyState';
 import { MenuButton } from '../src/components/MenuButton';
@@ -20,7 +22,7 @@ import { lift, radius, space, type, useColors } from '../src/theme';
 
 const FAB_SIZE = 56;
 const FAB_CLEAR = FAB_SIZE + space.lg * 2; // list/toast clearance above the add button
-const SELECT_BAR_CLEAR = 200; // select bar wraps to up to 3 rows
+const SELECT_BAR_CLEAR = 96; // one row of icon buttons
 
 type Item =
   | { kind: 'todo'; todo: Todo; grp: string | null } // grp: who it may trade places with, null = no drag
@@ -86,7 +88,7 @@ export default function Main() {
     undoTimer.current = setTimeout(() => setUndo(null), 3000);
   };
 
-  const tabs = [{ id: 'all', name: 'All' }, { id: 'inbox', name: 'Inbox' }, ...data.categories].map((x) => ({
+  const tabs = [{ id: 'all', name: 'All' }, { id: 'inbox', name: s.group.inbox }, ...data.categories].map((x) => ({
     id: x.id,
     name: x.name,
     count: data.settings.showTabCounts ? openCount(data.todos, x.id) : undefined,
@@ -97,6 +99,8 @@ export default function Main() {
   const n = tabs.length;
   // Loop: pager pages are [last, ...tabs, first]; we jump silently when a clone settles.
   const pages = [tabs[n - 1], ...tabs, tabs[0]];
+  // Only the current page and its two neighbors render a list (loop clones included).
+  const near = new Set([tabs[(idx + n - 1) % n].id, current, tabs[(idx + 1) % n].id]);
 
   // Back: any page other than Inbox goes to Inbox; on Inbox the app exits.
   useFocusEffect(
@@ -159,7 +163,7 @@ export default function Main() {
 
     if (pageId === 'all') {
       // Grouped by category; empty groups are hidden.
-      const groups = [{ id: 'inbox', name: 'Inbox', icon: 'inbox' as string | null }, ...data.categories];
+      const groups = [{ id: 'inbox', name: s.group.inbox, icon: 'inbox' as string | null }, ...data.categories];
       for (const g of groupForAllPage(open, groups, today)) {
         items.push({ kind: 'group', id: g.category.id, name: g.category.name, icon: g.category.icon ?? (g.category.id === 'inbox' ? 'inbox' : 'folder-outline') });
         g.todos.forEach((todo) => items.push({ kind: 'todo', todo, grp: null }));
@@ -168,17 +172,17 @@ export default function Main() {
       // A message means nothing is open: the empty state replaces the empty section headings.
       const g = groupForCategoryPage(open, pageId, today);
       if (g.important.length) {
-        heading('important', 'Important');
+        heading('important', s.group.important);
         add(g.important, 'important');
       }
-      heading('today', 'Today');
+      heading('today', s.label.today);
       add(g.today, 'today');
       if (!g.today.length && !message) items.push({ kind: 'note', text: s.empty.today });
-      heading('tomorrow', 'Tomorrow');
+      heading('tomorrow', s.label.tomorrow);
       add(g.tomorrow, 'tomorrow');
-      heading('upcoming', 'Upcoming');
+      heading('upcoming', s.group.upcoming);
       add(g.upcoming, 'upcoming');
-      heading('nodate', 'No date');
+      heading('nodate', s.group.noDate);
       add(g.nodate, 'nodate');
     }
     if (done.length) {
@@ -233,7 +237,7 @@ export default function Main() {
     },
     { label: s.label.clearDate, icon: 'calendar-remove-outline', onPress: () => setDateOn(null) },
   ];
-  const moveOptions: SheetOption[] = [{ id: 'inbox', name: 'Inbox', icon: 'inbox' as string | null }, ...data.categories].map((x) => ({
+  const moveOptions: SheetOption[] = [{ id: 'inbox', name: s.group.inbox, icon: 'inbox' as string | null }, ...data.categories].map((x) => ({
     label: x.name,
     icon: x.icon ?? 'folder-outline',
     onPress: () => {
@@ -251,6 +255,7 @@ export default function Main() {
         keyExtractor={(i) => (i.kind === 'todo' ? i.todo.id : i.kind === 'note' ? 'note' : i.kind === 'completed-header' ? 'completed-header' : i.kind === 'clear' ? 'clear' : i.kind + '-' + i.id)}
         keyboardShouldPersistTaps="handled"
         activationDistance={10}
+        itemLayoutAnimation={LinearTransition.duration(200)}
         onDragEnd={({ data: next, from }) => {
           const key = items[from]?.kind === 'todo' ? (items[from] as { grp: string | null }).grp : null;
           if (!key) return;
@@ -290,23 +295,23 @@ export default function Main() {
               />
             </View>
           ) : item.kind === 'clear' ? (
-            <Pressable
+            <Press
               onPress={() => clearCompleted(pageId)}
               accessibilityRole="button"
               style={{ padding: space.md, alignItems: 'center' }}
             >
               <Text style={[type.body, { color: c.danger }]}>{s.label.clearCompleted}</Text>
-            </Pressable>
+            </Press>
           ) : (
-            <Pressable
+            <Press
               onPress={() => setShowCompleted((v) => !v)}
               accessibilityRole="button"
               accessibilityLabel={`Completed, ${done.length} todos`}
               style={[styles.header, { borderColor: c.border }]}
             >
-              <Text style={[type.body, { color: c.muted, flex: 1 }]}>Completed ({done.length})</Text>
+              <Text style={[type.body, { color: c.muted, flex: 1 }]}>{s.completed(done.length)}</Text>
               <MaterialCommunityIcons name={showCompleted ? 'chevron-up' : 'chevron-down'} size={24} color={c.muted} />
-            </Pressable>
+            </Press>
           )
         }
       />
@@ -320,14 +325,14 @@ export default function Main() {
           title: selecting ? s.label.nSelected(selected.length) : s.appName,
           headerRight: () =>
             selecting ? (
-              <Pressable onPress={exitSelect} accessibilityRole="button" accessibilityLabel={s.label.cancel} hitSlop={8}>
+              <Press onPress={exitSelect} accessibilityRole="button" accessibilityLabel={s.label.cancel} hitSlop={8}>
                 <Text style={[type.body, { color: c.accentText }]}>{s.label.cancel}</Text>
-              </Pressable>
+              </Press>
             ) : (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-                <Pressable onPress={() => setSelecting(true)} accessibilityRole="button" accessibilityLabel={s.label.selectTodos} hitSlop={8}>
+                <Press onPress={() => setSelecting(true)} accessibilityRole="button" accessibilityLabel={s.label.selectTodos} hitSlop={8}>
                   <MaterialCommunityIcons name="format-list-checks" size={26} color={c.text} />
-                </Pressable>
+                </Press>
                 <MenuButton />
               </View>
             ),
@@ -338,9 +343,9 @@ export default function Main() {
         <View style={[styles.notice, { backgroundColor: c.surface }]}>
           <MaterialCommunityIcons name="alert-circle-outline" size={22} color={c.danger} />
           <Text style={[type.caption, { color: c.text, flex: 1 }]}>{s.notice[notice]}</Text>
-          <Pressable onPress={dismissNotice} accessibilityRole="button" accessibilityLabel={s.label.dismiss} hitSlop={8}>
+          <Press onPress={dismissNotice} accessibilityRole="button" accessibilityLabel={s.label.dismiss} hitSlop={8}>
             <Text style={[type.strong, { color: c.accentText }]}>{s.label.dismiss}</Text>
-          </Pressable>
+          </Press>
         </View>
       )}
       <PagerView
@@ -365,24 +370,24 @@ export default function Main() {
       >
         {pages.map((p, i) => (
           <View key={i} style={{ flex: 1 }}>
-            {renderPage(p.id)}
+            {near.has(p.id) ? renderPage(p.id) : null}
           </View>
         ))}
       </PagerView>
 
       <Animated.View
         pointerEvents="none"
-        style={[styles.dots, { opacity: dots, bottom: insets.bottom + FAB_CLEAR + 60 }]}
+        style={[styles.dots, { opacity: dots, bottom: insets.bottom + space.lg + (FAB_SIZE - 8) / 2 }]}
       >
         {tabs.map((x) => (
-          <View key={x.id} style={[styles.dot, { backgroundColor: x.id === current ? c.accent : c.border }]} />
+          <View key={x.id} style={[styles.dot, { backgroundColor: x.id === current ? c.accent : c.muted, opacity: x.id === current ? 1 : 0.35 }]} />
         ))}
       </Animated.View>
 
       {undo && (
-        <View style={[styles.snack, { bottom: insets.bottom + FAB_CLEAR, backgroundColor: c.text }]}>
+        <Reanimated.View entering={SlideInDown.duration(200)} exiting={FadeOut.duration(150)} style={[styles.snack, { bottom: insets.bottom + FAB_CLEAR, backgroundColor: c.text }]}>
           <Text style={[type.body, { color: c.bg, flex: 1 }]}>{undo.msg}</Text>
-          <Pressable
+          <Press
             accessibilityRole="button"
             accessibilityLabel={s.label.undo}
             onPress={() => {
@@ -392,8 +397,8 @@ export default function Main() {
             }}
           >
             <Text style={[type.strong, { color: c.bg }]}>{s.label.undo.toUpperCase()}</Text>
-          </Pressable>
-        </View>
+          </Press>
+        </Reanimated.View>
       )}
 
       {sheet && (
@@ -406,30 +411,33 @@ export default function Main() {
 
       {selecting && (
         <View style={[styles.bar, { backgroundColor: c.bg, borderColor: c.border, paddingBottom: insets.bottom + space.sm }]}>
-          <BarButton icon="select-all" label={allPicked ? s.label.deselectAll : s.label.selectAll} onPress={() => setSelected(allPicked ? [] : pageIds)} disabled={!pageIds.length} />
+          <BarButton icon="select-all" label={allPicked ? s.bar.none : s.bar.all} a11y={allPicked ? s.label.deselectAll : s.label.selectAll} onPress={() => setSelected(allPicked ? [] : pageIds)} disabled={!pageIds.length} />
           <BarButton
             icon="trash-can-outline"
-            label={s.label.deleteN(picked.length)}
+            label={s.bar.delete}
+            a11y={s.label.deleteN(picked.length)}
             disabled={none}
             onPress={() => {
               remove(picked);
               exitSelect();
             }}
           />
-          <BarButton icon="folder-move-outline" label={s.label.moveToCategory} disabled={none} onPress={() => setSheet('move')} />
+          <BarButton icon="folder-move-outline" label={s.bar.move} a11y={s.label.moveToCategory} disabled={none} onPress={() => setSheet('move')} />
           <BarButton
             icon="check-all"
-            label={s.label.markComplete(openPicked.length)}
+            label={s.bar.done}
+            a11y={s.label.markComplete(openPicked.length)}
             disabled={!openPicked.length}
             onPress={() => {
               dispatch({ type: 'completeMany', ids: openPicked, now: Date.now() });
               exitSelect();
             }}
           />
-          <BarButton icon="calendar-month-outline" label={s.label.setDate} disabled={none} onPress={() => setSheet('date')} />
+          <BarButton icon="calendar-month-outline" label={s.bar.date} a11y={s.label.setDate} disabled={none} onPress={() => setSheet('date')} />
           <BarButton
             icon="flag-outline"
-            label={s.label.toggleImportant}
+            label={s.bar.flag}
+            a11y={s.label.toggleImportant}
             disabled={none}
             onPress={() => {
               dispatch({ type: 'patchMany', ids: selected, patch: { important: picked.some((t) => !t.important) } });
@@ -439,37 +447,38 @@ export default function Main() {
         </View>
       )}
 
-      {!selecting && <Pressable
+      {!selecting && <Press
         accessibilityRole="button"
         accessibilityLabel={s.label.addTodo}
         onPress={() => router.push('/create')}
         style={[styles.fab, { backgroundColor: c.accent, bottom: insets.bottom + space.lg }]}
       >
         <MaterialCommunityIcons name="plus" size={30} color={c.onAccent} />
-      </Pressable>}
+      </Press>}
     </View>
   );
 }
 
-function BarButton({ icon, label, disabled, onPress }: { icon: string; label: string; disabled?: boolean; onPress: () => void }) {
+function BarButton({ icon, label, a11y, disabled, onPress }: { icon: string; label: string; a11y: string; disabled?: boolean; onPress: () => void }) {
   const c = useColors();
   return (
-    <Pressable
+    <Press
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
+      accessibilityLabel={a11y}
       accessibilityState={{ disabled: !!disabled }}
-      style={[styles.barBtn, { backgroundColor: c.surface, opacity: disabled ? 0.4 : 1 }]}
+      style={[styles.barBtn, { opacity: disabled ? 0.4 : 1 }]}
     >
-      <MaterialCommunityIcons name={icon as any} size={20} color={c.text} />
-      <Text style={[type.caption, { color: c.text, marginLeft: space.xs }]}>{label}</Text>
-    </Pressable>
+      <MaterialCommunityIcons name={icon as any} size={24} color={c.text} />
+      <Text style={[type.caption, { color: c.text }]}>{label}</Text>
+    </Press>
   );
 }
 
 const styles = StyleSheet.create({
-  bar: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, padding: space.sm, borderTopWidth: StyleSheet.hairlineWidth, elevation: lift.high },
-  barBtn: { flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingHorizontal: space.md, borderRadius: radius.pill },
+  bar: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', paddingTop: space.sm, paddingHorizontal: space.sm, borderTopWidth: StyleSheet.hairlineWidth, elevation: lift.high },
+  barBtn: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 56, gap: 2, borderRadius: radius.md },
   notice: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.screen, paddingVertical: space.cozy },
   dots: { position: 'absolute', alignSelf: 'center', flexDirection: 'row', gap: 8 },
   dot: { width: 8, height: 8, borderRadius: 4 },

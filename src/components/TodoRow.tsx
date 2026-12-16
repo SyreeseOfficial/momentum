@@ -1,5 +1,8 @@
+import { Press } from './Press';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect } from 'react';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring } from 'react-native-reanimated';
+import { StyleSheet, Text, View } from 'react-native';
 import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { formatDateLabel, formatTimeLabel, isOverdue, isTimePassed } from '../logic/dates';
 import { space, type, useColors } from '../theme';
@@ -42,21 +45,17 @@ export function TodoRow({ todo, today, now, is24h, onToggle, onDelete, onOpen, o
             color={selected ? c.accentText : c.muted}
           />
         ) : (
-          <Pressable
+          <Press
             onPress={onToggle}
             hitSlop={8}
             accessibilityRole="checkbox"
             accessibilityState={{ checked: todo.completed }}
             accessibilityLabel={todo.completed ? 'Restore todo' : 'Complete todo'}
           >
-            <MaterialCommunityIcons
-              name={todo.completed ? 'checkbox-marked-outline' : 'checkbox-blank-outline'}
-              size={26}
-              color={todo.completed ? c.muted : c.text}
-            />
-          </Pressable>
+            <CheckIcon done={todo.completed} />
+          </Press>
         )}
-        <Pressable
+        <Press
           onPress={selecting ? onSelect : onOpen}
           onLongPress={selecting ? undefined : onDrag}
           delayLongPress={250}
@@ -88,9 +87,25 @@ export function TodoRow({ todo, today, now, is24h, onToggle, onDelete, onOpen, o
               )}
             </Text>
           )}
-        </Pressable>
+        </Press>
       </View>
     </ReanimatedSwipeable>
+  );
+}
+
+// Round tick that pops when a todo is completed.
+function CheckIcon({ done }: { done: boolean }) {
+  const c = useColors();
+  const reduce = useReducedMotion();
+  const scale = useSharedValue(1);
+  useEffect(() => {
+    if (done && !reduce) scale.value = withSequence(withSpring(0.7, { duration: 80 }), withSpring(1, { stiffness: 400, damping: 12 }));
+  }, [done]); // eslint-disable-line react-hooks/exhaustive-deps
+  const anim = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+  return (
+    <Animated.View style={anim}>
+      <MaterialCommunityIcons name={done ? 'check-circle' : 'circle-outline'} size={26} color={done ? c.accentText : c.muted} />
+    </Animated.View>
   );
 }
 

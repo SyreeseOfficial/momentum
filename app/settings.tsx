@@ -1,6 +1,7 @@
+import { Press } from '../src/components/Press';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Stack } from 'expo-router';
-import { Pressable, ScrollView, Switch, Text, useColorScheme, View } from 'react-native';
+import { ScrollView, Switch, Text, useColorScheme, View } from 'react-native';
 import { MenuButton } from '../src/components/MenuButton';
 import { useStore } from '../src/store/StoreProvider';
 import { ACCENT_NAMES, Settings } from '../src/store/types';
@@ -15,7 +16,7 @@ export default function SettingsScreen() {
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
 
   const Option = ({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) => (
-    <Pressable
+    <Press
       onPress={onPress}
       accessibilityRole="radio"
       accessibilityState={{ selected: on }}
@@ -23,7 +24,7 @@ export default function SettingsScreen() {
     >
       <MaterialCommunityIcons name={on ? 'radiobox-marked' : 'radiobox-blank'} size={24} color={on ? c.accentText : c.muted} />
       <Text style={[type.body, { color: c.text }]}>{label}</Text>
-    </Pressable>
+    </Press>
   );
   const Head = ({ children }: { children: string }) => (
     <Text style={[type.label, { color: c.muted, marginTop: space.xl, marginBottom: space.xs }]}>{children}</Text>
@@ -34,14 +35,24 @@ export default function SettingsScreen() {
       <Stack.Screen options={{ headerRight: () => <MenuButton /> }} />
 
       <Head>{s.settings.theme}</Head>
-      {(['light', 'dark', 'system'] as const).map((t) => (
-        <Option key={t} label={s.settings.themes[t]} on={theme === t} onPress={() => set({ theme: t })} />
-      ))}
+      <View style={{ flexDirection: 'row', backgroundColor: c.surface, borderRadius: radius.md, padding: space.xs, marginTop: space.sm }}>
+        {(['light', 'dark', 'system'] as const).map((t) => (
+          <Press
+            key={t}
+            onPress={() => set({ theme: t })}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: theme === t }}
+            style={{ flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm, backgroundColor: theme === t ? c.bg : 'transparent' }}
+          >
+            <Text style={[theme === t ? type.strong : type.body, { color: theme === t ? c.text : c.muted }]}>{s.settings.themes[t]}</Text>
+          </Press>
+        ))}
+      </View>
 
       <Head>{s.settings.accent}</Head>
       <View style={{ flexDirection: 'row', gap: space.md, marginTop: space.sm }}>
         {ACCENT_NAMES.map((n) => (
-          <Pressable
+          <Press
             key={n}
             onPress={() => set({ accent: n })}
             accessibilityRole="radio"
@@ -50,7 +61,7 @@ export default function SettingsScreen() {
             style={{ width: 48, height: 48, borderRadius: radius.pill, backgroundColor: ACCENTS[n][scheme].accent, alignItems: 'center', justifyContent: 'center' }}
           >
             {accent === n && <MaterialCommunityIcons name="check" size={24} color={ACCENTS[n][scheme].onAccent} />}
-          </Pressable>
+          </Press>
         ))}
       </View>
 
@@ -60,7 +71,8 @@ export default function SettingsScreen() {
           value={showTabCounts}
           onValueChange={(v) => set({ showTabCounts: v })}
           accessibilityLabel={s.settings.counts}
-          trackColor={{ true: c.accent }}
+          trackColor={{ true: c.accent, false: c.border }}
+          thumbColor={showTabCounts ? c.accentText : c.muted}
         />
       </View>
 

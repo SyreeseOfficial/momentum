@@ -3,8 +3,8 @@
 // accent = fills (FAB, selected chips), onAccent = content on those fills,
 // accentText = accent used as text or icon on bg (darker in light mode for contrast).
 const neutral = {
-  light: { bg: '#FAF8F4', surface: '#F1EEE7', text: '#1C1A17', muted: '#6F6A62', border: '#E6E2DA', danger: '#D92D20', onDanger: '#FFFFFF', scrim: '#00000066' },
-  dark: { bg: '#141311', surface: '#211F1C', text: '#F2EFE9', muted: '#A39E94', border: '#2E2B27', danger: '#FF6B60', onDanger: '#141311', scrim: '#000000AA' },
+  light: { bg: '#FAF8F4', surface: '#F1EEE7', text: '#1C1A17', muted: '#6F6A62', border: '#E6E2DA', danger: '#D92D20', onDanger: '#FFFFFF', scrim: '#00000066', pressed: '#1C1A1717' },
+  dark: { bg: '#141311', surface: '#211F1C', text: '#F2EFE9', muted: '#A39E94', border: '#2E2B27', danger: '#FF6B60', onDanger: '#141311', scrim: '#000000AA', pressed: '#F2EFE91F' },
 };
 type Accent = { accent: string; onAccent: string; accentText: string };
 export const ACCENTS: Record<AccentName, { light: Accent; dark: Accent }> = {

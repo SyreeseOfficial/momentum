@@ -1,5 +1,6 @@
+import { Press } from './Press';
 import { useRef } from 'react';
-import { Pressable, ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
 import { space, type, useColors } from '../theme';
 
 export type Tab = { id: string; name: string; count?: number };
@@ -29,7 +30,7 @@ export function TabStrip({ tabs, current, onSelect }: { tabs: Tab[]; current: st
         {tabs.map((t) => {
           const on = t.id === current;
           return (
-            <Pressable
+            <Press
               key={t.id}
               accessibilityRole="tab"
               accessibilityState={{ selected: on }}
@@ -45,9 +46,9 @@ export function TabStrip({ tabs, current, onSelect }: { tabs: Tab[]; current: st
             >
               <Text style={[on ? type.strong : type.body, { color: on ? c.accentText : c.muted }]}>
                 {t.name}
-                {t.count !== undefined ? ` ${t.count}` : ''}
+                {t.count !== undefined && <Text style={[type.caption, { opacity: 0.7 }]}>{`  ${t.count}`}</Text>}
               </Text>
-            </Pressable>
+            </Press>
           );
         })}
       </ScrollView>

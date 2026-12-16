@@ -2,7 +2,7 @@
   "tool": "mobile-redesign-app",
   "version": 1,
   "date": "2026-12-16",
-  "pass": "static only: no device/emulator reached, live checks NOT verified",
+  "pass": "static + live screenshots on a physical Android phone (light theme main/menu/categories/settings/select/create, dark theme settings only)",
   "designScore": "A",
   "slopScore": "A",
   "categories": {
@@ -12,7 +12,7 @@
     "color": "A",
     "surfaces": "A",
     "states": "A",
-    "interaction": "B+",
+    "interaction": "A",
     "forms": "A",
     "performance": "A",
     "copy": "A"
@@ -68,7 +68,7 @@
       "summary": "No press feedback on any Pressable (no ripple, no scale)",
       "where": "all screens",
       "tell": 35,
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "FINDING-007",
@@ -76,21 +76,21 @@
       "category": "interaction",
       "summary": "No state-transition motion: todos snap in/out, complete is a bare strike-through",
       "where": "app/index.tsx, TodoRow.tsx",
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "FINDING-008",
       "impact": "polish",
       "category": "copy",
       "summary": "Hard-coded labels outside strings.ts ('Time', 'Inbox', 'Important', 'Category name')",
-      "status": "open"
+      "status": "fixed"
     },
     {
       "id": "FINDING-009",
       "impact": "polish",
       "category": "performance",
       "summary": "A DraggableFlatList is mounted for every pager page including 2 loop clones",
-      "status": "open"
+      "status": "fixed"
     }
   ],
   "dials": {
@@ -98,12 +98,11 @@
     "target": "EXPRESSION 5 / MOTION 4 / DENSITY 4"
   },
   "unverified": [
-    "keyboard with create screen on device",
-    "splash to first screen flash",
-    "scroll perf",
+    "splash flash",
+    "scroll perf with 100+ todos",
     "1.3x font scale",
-    "edge-to-edge insets",
-    "dark mode visual review"
+    "dark main screen and create screen (only Settings seen in dark)",
+    "motion feel (check pop, snackbar, row reorder) is not visible in screenshots"
   ],
   "start": {
     "designScore": "A-",
@@ -112,6 +111,8 @@
   "phasesDone": [
     1,
     2,
-    3
+    3,
+    4,
+    5
   ]
 }

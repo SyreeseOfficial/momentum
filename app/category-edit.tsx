@@ -1,7 +1,8 @@
+import { Press } from '../src/components/Press';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, ToastAndroid, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, TextInput, ToastAndroid, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ICONS } from '../src/icons';
 import { validateCategoryName } from '../src/logic/validateCategoryName';
@@ -56,17 +57,18 @@ export default function CategoryEdit() {
         onChangeText={(t) => { setName(t); setError(null); }}
         onSubmitEditing={save}
         returnKeyType="done"
-        placeholder="Category name"
+        underlineColorAndroid="transparent"
+        placeholder={s.label.categoryName}
         placeholderTextColor={c.muted}
-        accessibilityLabel="Category name"
+        accessibilityLabel={s.label.categoryName}
         style={[styles.input, { color: c.text, borderColor: error ? c.danger : c.border }]}
       />
       {error && <Text style={[type.caption, { color: c.danger, marginTop: space.xs }]}>{error}</Text>}
 
-      <Text style={[type.label, { color: c.muted, marginTop: space.xl, marginBottom: space.sm }]}>Icon (optional)</Text>
+      <Text style={[type.label, { color: c.muted, marginTop: space.xl, marginBottom: space.sm }]}>{s.label.iconOptional}</Text>
       <View style={styles.grid}>
         {ICONS.map((n) => (
-          <Pressable
+          <Press
             key={n}
             onPress={() => setIcon(icon === n ? null : n)}
             accessibilityRole="button"
@@ -75,22 +77,22 @@ export default function CategoryEdit() {
             style={[styles.cell, { borderColor: icon === n ? c.accent : 'transparent' }]}
           >
             <MaterialCommunityIcons name={n} size={26} color={icon === n ? c.accentText : c.text} />
-          </Pressable>
+          </Press>
         ))}
       </View>
 
-      <Pressable
+      <Press
         onPress={save}
         accessibilityRole="button"
         accessibilityLabel={s.label.saveCategory}
         style={[styles.btn, { backgroundColor: c.accent }]}
       >
         <Text style={[type.strong, { color: c.onAccent }]}>{s.label.saveCategory}</Text>
-      </Pressable>
+      </Press>
       {existing && (
-        <Pressable onPress={remove} accessibilityRole="button" accessibilityLabel={s.label.removeCategory} style={styles.btn}>
+        <Press onPress={remove} accessibilityRole="button" accessibilityLabel={s.label.removeCategory} style={styles.btn}>
           <Text style={[type.body, { color: c.danger }]}>{s.label.removeCategory}</Text>
-        </Pressable>
+        </Press>
       )}
     </ScrollView>
   );
