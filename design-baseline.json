@@ -3,15 +3,15 @@
   "version": 1,
   "date": "2026-12-16",
   "pass": "static only: no device/emulator reached, live checks NOT verified",
-  "designScore": "A-",
-  "slopScore": "B+",
+  "designScore": "A",
+  "slopScore": "A",
   "categories": {
     "navigation": "A",
-    "anatomy": "A-",
-    "typography": "A-",
-    "color": "A-",
-    "surfaces": "A-",
-    "states": "A-",
+    "anatomy": "A",
+    "typography": "A",
+    "color": "A",
+    "surfaces": "A",
+    "states": "A",
     "interaction": "B+",
     "forms": "A",
     "performance": "A",
@@ -104,5 +104,14 @@
     "1.3x font scale",
     "edge-to-edge insets",
     "dark mode visual review"
+  ],
+  "start": {
+    "designScore": "A-",
+    "slopScore": "A (corrected from B+: first pass miscounted per the rubric math)"
+  },
+  "phasesDone": [
+    1,
+    2,
+    3
   ]
 }
