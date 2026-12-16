@@ -35,6 +35,8 @@ export type Colors = typeof neutral.light & Accent;
 export const space = { xs: 4, sm: 8, cozy: 12, md: 16, screen: 20, lg: 24, xl: 32 };
 // Type scale. System font, hierarchy from size + weight. Pair with a color: [type.body, { color }].
 export const type = {
+  // Big screen title in the header.
+  display: { fontSize: 32, lineHeight: 38, fontWeight: '700', letterSpacing: -0.5, includeFontPadding: false },
   title: { fontSize: 22, lineHeight: 28, fontWeight: '600', includeFontPadding: false },
   input: { fontSize: 18, lineHeight: 26, fontWeight: '400', includeFontPadding: false },
   body: { fontSize: 16, lineHeight: 22, fontWeight: '400', includeFontPadding: false },

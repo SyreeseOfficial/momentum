@@ -1,9 +1,10 @@
+import { IconButton } from '../src/components/Header';
 import { Press } from '../src/components/Press';
 import { router, useLocalSearchParams } from 'expo-router';
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useEffect, useRef, useState } from 'react';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Alert, BackHandler, ScrollView, Text, TextInput, type TextInputInstance, ToastAndroid, View } from 'react-native';
+import { Alert, BackHandler, KeyboardAvoidingView, ScrollView, Text, TextInput, type TextInputInstance, ToastAndroid, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { addDays, dateKey, formatDateLabel, formatTimeLabel, phoneIs24h, today } from '../src/logic/dates';
@@ -101,7 +102,11 @@ export default function Create() {
 
   return (
     <GestureDetector gesture={swipeDown}>
-      <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top + space.md, paddingHorizontal: space.screen, paddingBottom: space.md }}>
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top + space.sm }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.screen }}>
+          <IconButton icon="close" label={s.label.close} onPress={close} />
+          <Text style={[type.title, { color: c.text }]}>{editing ? s.label.editTodo : s.label.newTodo}</Text>
+        </View>
         <TextInput
           ref={input}
           autoFocus
@@ -114,50 +119,59 @@ export default function Create() {
           placeholder={s.helper.placeholder}
           placeholderTextColor={c.muted}
           accessibilityLabel="Todo text"
-          style={[type.input, { color: c.text }]}
+          textAlignVertical="top"
+          style={[type.input, { color: c.text, flex: 1, paddingHorizontal: space.screen, paddingTop: space.lg }]}
         />
-        <ScrollView horizontal keyboardShouldPersistTaps="always" showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginTop: space.md }}>
-          {[{ id: 'inbox', name: s.group.inbox, icon: 'inbox' as string | null }, ...data.categories].map((x) => {
-            const on = x.id === cat;
-            return (
-              <Press
-                key={x.id}
-                onPress={() => setCat(x.id)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: on }}
-                accessibilityLabel={`Category ${x.name}`}
-                style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingHorizontal: space.md, marginRight: space.sm, borderRadius: radius.pill, backgroundColor: on ? c.accent : c.surface }}
-              >
-                <MaterialCommunityIcons name={(x.icon ?? 'folder-outline') as any} size={18} color={on ? c.onAccent : c.text} />
-                <Text style={[type.body, { marginLeft: space.xs, color: on ? c.onAccent : c.text }]}>{x.name}</Text>
-              </Press>
-            );
-          })}
-        </ScrollView>
-
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.md }}>
-          <Chip on={date === todayKey} icon="calendar-today" label={s.label.today} onPress={() => setDate(date === todayKey ? null : todayKey)} />
-          <Chip on={date === addDays(todayKey, 1)} icon="calendar-arrow-right" label={s.label.tomorrow} onPress={() => setDate(date === addDays(todayKey, 1) ? null : addDays(todayKey, 1))} />
-          {date && date !== todayKey && date !== addDays(todayKey, 1) ? (
-            <Chip on icon="calendar-edit" label={formatDateLabel(date, todayKey)} a11y={s.label.clearDate} onPress={() => setDate(null)} />
-          ) : (
-            <Chip on={false} icon="calendar-month-outline" label="" a11y={s.label.pickDate} onPress={() => pick('date', (d) => setDate(dateKey(d)))} />
-          )}
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.md, paddingHorizontal: space.screen, paddingBottom: space.md }}>
+          <View style={{ flex: 1 }}>
+            <ScrollView horizontal keyboardShouldPersistTaps="always" showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }}>
+              {[{ id: 'inbox', name: s.group.inbox, icon: 'inbox' as string | null }, ...data.categories].map((x) => {
+                const on = x.id === cat;
+                return (
+                  <Press
+                    key={x.id}
+                    onPress={() => setCat(x.id)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: on }}
+                    accessibilityLabel={`Category ${x.name}`}
+                    style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingHorizontal: space.md, marginRight: space.sm, borderRadius: radius.pill, backgroundColor: on ? c.accent : c.surface }}
+                  >
+                    <MaterialCommunityIcons name={(x.icon ?? 'folder-outline') as any} size={18} color={on ? c.onAccent : c.text} />
+                    <Text style={[type.body, { marginLeft: space.xs, color: on ? c.onAccent : c.text }]}>{x.name}</Text>
+                  </Press>
+                );
+              })}
+            </ScrollView>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.sm }}>
+              <Chip on={date === todayKey} icon="calendar-today" label={s.label.today} onPress={() => setDate(date === todayKey ? null : todayKey)} />
+              <Chip on={date === addDays(todayKey, 1)} icon="calendar-arrow-right" label={s.label.tomorrow} onPress={() => setDate(date === addDays(todayKey, 1) ? null : addDays(todayKey, 1))} />
+              {date && date !== todayKey && date !== addDays(todayKey, 1) ? (
+                <Chip on icon="calendar-edit" label={formatDateLabel(date, todayKey)} a11y={s.label.clearDate} onPress={() => setDate(null)} />
+              ) : (
+                <Chip on={false} icon="calendar-month-outline" label="" a11y={s.label.pickDate} onPress={() => pick('date', (d) => setDate(dateKey(d)))} />
+              )}
+              <Chip
+                on={!!time}
+                disabled={!date}
+                icon="clock-outline"
+                label={time ? formatTimeLabel(time, is24h) : s.label.time}
+                a11y={time ? s.label.clearTime : s.label.pickTime}
+                onPress={() => (time ? setTime(null) : pick('time', (d) => setTime(`${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`)))}
+              />
+              <Chip on={important} icon={important ? 'flag' : 'flag-outline'} label="" a11y={s.label.important} onPress={() => setImportant(!important)} />
+            </View>
+            {!date && <Text style={[type.caption, { color: c.muted, marginTop: space.xs }]}>{s.helper.pickDate}</Text>}
+          </View>
+          <Press
+            onPress={submit}
+            accessibilityRole="button"
+            accessibilityLabel={editing ? s.label.saveTodo : s.label.addTodo}
+            style={{ width: 56, height: 56, borderRadius: radius.pill, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}
+          >
+            <MaterialCommunityIcons name={editing ? 'check' : 'arrow-up'} size={28} color={c.onAccent} />
+          </Press>
         </View>
-
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.sm }}>
-          <Chip
-            on={!!time}
-            disabled={!date}
-            icon="clock-outline"
-            label={time ? formatTimeLabel(time, is24h) : s.label.time}
-            a11y={time ? s.label.clearTime : s.label.pickTime}
-            onPress={() => (time ? setTime(null) : pick('time', (d) => setTime(`${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`)))}
-          />
-          <Chip on={important} icon={important ? 'flag' : 'flag-outline'} label={s.label.important} onPress={() => setImportant(!important)} />
-        </View>
-        {!date && <Text style={[type.caption, { color: c.muted, marginTop: space.xs }]}>{s.helper.pickDate}</Text>}
-      </View>
+      </KeyboardAvoidingView>
     </GestureDetector>
   );
 }

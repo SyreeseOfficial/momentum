@@ -1,8 +1,8 @@
 import { Press } from '../src/components/Press';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { router, Stack } from 'expo-router';
+import { router } from 'expo-router';
 import { EmptyState } from '../src/components/EmptyState';
-import { MenuButton } from '../src/components/MenuButton';
+import { Header } from '../src/components/Header';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import DraggableFlatList, { RenderItemParams, ScaleDecorator } from 'react-native-draggable-flatlist';
@@ -22,7 +22,7 @@ export default function Categories() {
         onPress={() => router.push({ pathname: '/category-edit', params: { id: item.id } })}
         accessibilityRole="button"
         accessibilityLabel={`Edit ${item.name}`}
-        style={[styles.row, { borderColor: c.border, backgroundColor: isActive ? c.border : c.bg }]}
+        style={[styles.row, { backgroundColor: isActive ? c.border : c.surface }]}
       >
         <MaterialCommunityIcons name={(item.icon as any) ?? 'folder-outline'} size={24} color={c.text} />
         <Text style={[type.body, { color: c.text, flex: 1, marginLeft: space.md }]}>{item.name}</Text>
@@ -40,7 +40,7 @@ export default function Categories() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <Stack.Screen options={{ headerRight: () => <MenuButton /> }} />
+      <Header title={s.label.manageCategories} back />
       <Press
         onPress={() => router.push('/category-edit')}
         accessibilityRole="button"
@@ -63,6 +63,6 @@ export default function Categories() {
 }
 
 const styles = StyleSheet.create({
-  new: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginHorizontal: space.screen, marginVertical: space.md, minHeight: 48, borderRadius: radius.md },
-  row: { flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingHorizontal: space.screen, borderBottomWidth: StyleSheet.hairlineWidth },
+  new: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginHorizontal: space.screen, marginBottom: space.md, minHeight: 52, borderRadius: radius.md },
+  row: { flexDirection: 'row', alignItems: 'center', minHeight: 56, marginHorizontal: space.screen, marginBottom: space.sm, paddingHorizontal: space.md, borderRadius: radius.md },
 });

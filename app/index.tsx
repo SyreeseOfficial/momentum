@@ -1,7 +1,7 @@
 import { Press } from '../src/components/Press';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
-import { router, Stack, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Animated, AppState, BackHandler, StyleSheet, Text, ToastAndroid, View } from 'react-native';
 import DraggableFlatList from 'react-native-draggable-flatlist';
@@ -9,7 +9,7 @@ import PagerView from 'react-native-pager-view';
 import Reanimated, { FadeOut, LinearTransition, SlideInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EmptyState } from '../src/components/EmptyState';
-import { MenuButton } from '../src/components/MenuButton';
+import { Header, IconButton } from '../src/components/Header';
 import { TabStrip } from '../src/components/TabStrip';
 import { Sheet, SheetOption } from '../src/components/Sheet';
 import { addDays, Bucket, dateKey, dragGroup, groupForAllPage, groupForCategoryPage, phoneIs24h, today as todayKey } from '../src/logic/dates';
@@ -20,14 +20,14 @@ import { Todo } from '../src/store/types';
 import { s } from '../src/strings';
 import { lift, radius, space, type, useColors } from '../src/theme';
 
-const FAB_SIZE = 56;
-const FAB_CLEAR = FAB_SIZE + space.lg * 2; // list/toast clearance above the add button
-const SELECT_BAR_CLEAR = 96; // one row of icon buttons
+const ADD_H = 56; // height of the docked add bar
+const FAB_CLEAR = ADD_H + space.md * 2; // list/toast clearance above the add bar
+const SELECT_BAR_CLEAR = 104; // one row of icon buttons
 
 type Item =
   | { kind: 'todo'; todo: Todo; grp: string | null } // grp: who it may trade places with, null = no drag
   | { kind: 'group'; id: string; name: string; icon: string }
-  | { kind: 'heading'; id: string; name: string }
+  | { kind: 'heading'; id: string; name: string; n: number }
   | { kind: 'note'; text: string }
   | { kind: 'completed-header' }
   | { kind: 'clear' };
@@ -158,7 +158,7 @@ export default function Main() {
       const canDrag = todos.length > 1;
       todos.forEach((todo) => items.push({ kind: 'todo', todo, grp: canDrag ? dragGroup(todo, bucket) : null }));
     };
-    const heading = (id: string, name: string) => items.push({ kind: 'heading', id, name });
+    const heading = (id: string, name: string, n: number) => items.push({ kind: 'heading', id, name, n });
     const message = shown.length === 0 ? (pageId === 'all' ? s.empty.all : s.empty.page) : open.length === 0 ? s.empty.allDone : null;
 
     if (pageId === 'all') {
@@ -172,17 +172,17 @@ export default function Main() {
       // A message means nothing is open: the empty state replaces the empty section headings.
       const g = groupForCategoryPage(open, pageId, today);
       if (g.important.length) {
-        heading('important', s.group.important);
+        heading('important', s.group.important, g.important.length);
         add(g.important, 'important');
       }
-      heading('today', s.label.today);
+      heading('today', s.label.today, g.today.length);
       add(g.today, 'today');
       if (!g.today.length && !message) items.push({ kind: 'note', text: s.empty.today });
-      heading('tomorrow', s.label.tomorrow);
+      heading('tomorrow', s.label.tomorrow, g.tomorrow.length);
       add(g.tomorrow, 'tomorrow');
-      heading('upcoming', s.group.upcoming);
+      heading('upcoming', s.group.upcoming, g.upcoming.length);
       add(g.upcoming, 'upcoming');
-      heading('nodate', s.group.noDate);
+      heading('nodate', s.group.noDate, g.nodate.length);
       add(g.nodate, 'nodate');
     }
     if (done.length) {
@@ -275,6 +275,7 @@ export default function Main() {
           ) : item.kind === 'heading' ? (
             <View style={styles.group}>
               <Text style={[type.label, { color: c.muted }]}>{item.name}</Text>
+              {item.n > 0 && <Text style={[type.label, { color: c.accentText, marginLeft: space.sm }]}>{item.n}</Text>}
             </View>
           ) : item.kind === 'note' ? (
             <Text style={[styles.note, { color: c.muted }]}>{item.text}</Text>
@@ -307,7 +308,7 @@ export default function Main() {
               onPress={() => setShowCompleted((v) => !v)}
               accessibilityRole="button"
               accessibilityLabel={`Completed, ${done.length} todos`}
-              style={[styles.header, { borderColor: c.border }]}
+              style={[styles.header, { backgroundColor: c.surface }]}
             >
               <Text style={[type.body, { color: c.muted, flex: 1 }]}>{s.completed(done.length)}</Text>
               <MaterialCommunityIcons name={showCompleted ? 'chevron-up' : 'chevron-down'} size={24} color={c.muted} />
@@ -320,23 +321,18 @@ export default function Main() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <Stack.Screen
-        options={{
-          title: selecting ? s.label.nSelected(selected.length) : s.appName,
-          headerRight: () =>
-            selecting ? (
-              <Press onPress={exitSelect} accessibilityRole="button" accessibilityLabel={s.label.cancel} hitSlop={8}>
-                <Text style={[type.body, { color: c.accentText }]}>{s.label.cancel}</Text>
-              </Press>
-            ) : (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-                <Press onPress={() => setSelecting(true)} accessibilityRole="button" accessibilityLabel={s.label.selectTodos} hitSlop={8}>
-                  <MaterialCommunityIcons name="format-list-checks" size={26} color={c.text} />
-                </Press>
-                <MenuButton />
-              </View>
-            ),
-        }}
+      <Header
+        title={selecting ? s.label.nSelected(selected.length) : tabs[idx].name}
+        subtitle={selecting ? undefined : s.openN(openCount(data.todos, current))}
+        right={
+          selecting ? (
+            <Press onPress={exitSelect} accessibilityRole="button" accessibilityLabel={s.label.cancel} hitSlop={8}>
+              <Text style={[type.strong, { color: c.accentText }]}>{s.label.cancel}</Text>
+            </Press>
+          ) : (
+            <IconButton icon="format-list-checks" label={s.label.selectTodos} onPress={() => setSelecting(true)} />
+          )
+        }
       />
       <TabStrip tabs={tabs} current={current} onSelect={select} />
       {notice && (
@@ -377,7 +373,7 @@ export default function Main() {
 
       <Animated.View
         pointerEvents="none"
-        style={[styles.dots, { opacity: dots, bottom: insets.bottom + space.lg + (FAB_SIZE - 8) / 2 }]}
+        style={[styles.dots, { opacity: dots, bottom: insets.bottom + space.md + ADD_H + space.sm }]}
       >
         {tabs.map((x) => (
           <View key={x.id} style={[styles.dot, { backgroundColor: x.id === current ? c.accent : c.muted, opacity: x.id === current ? 1 : 0.35 }]} />
@@ -410,7 +406,7 @@ export default function Main() {
       )}
 
       {selecting && (
-        <View style={[styles.bar, { backgroundColor: c.bg, borderColor: c.border, paddingBottom: insets.bottom + space.sm }]}>
+        <View style={[styles.bar, { backgroundColor: c.surface, bottom: insets.bottom + space.sm }]}>
           <BarButton icon="select-all" label={allPicked ? s.bar.none : s.bar.all} a11y={allPicked ? s.label.deselectAll : s.label.selectAll} onPress={() => setSelected(allPicked ? [] : pageIds)} disabled={!pageIds.length} />
           <BarButton
             icon="trash-can-outline"
@@ -447,14 +443,19 @@ export default function Main() {
         </View>
       )}
 
-      {!selecting && <Press
-        accessibilityRole="button"
-        accessibilityLabel={s.label.addTodo}
-        onPress={() => router.push('/create')}
-        style={[styles.fab, { backgroundColor: c.accent, bottom: insets.bottom + space.lg }]}
-      >
-        <MaterialCommunityIcons name="plus" size={30} color={c.onAccent} />
-      </Press>}
+      {!selecting && (
+        <Press
+          accessibilityRole="button"
+          accessibilityLabel={s.label.addTodo}
+          onPress={() => router.push('/create')}
+          style={[styles.add, { backgroundColor: c.surface, borderColor: c.border, bottom: insets.bottom + space.md }]}
+        >
+          <View style={[styles.addIcon, { backgroundColor: c.accent }]}>
+            <MaterialCommunityIcons name="plus" size={26} color={c.onAccent} />
+          </View>
+          <Text style={[type.body, { color: c.muted }]}>{s.label.addTodo}</Text>
+        </Press>
+      )}
     </View>
   );
 }
@@ -477,30 +478,28 @@ function BarButton({ icon, label, a11y, disabled, onPress }: { icon: string; lab
 }
 
 const styles = StyleSheet.create({
-  bar: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', paddingTop: space.sm, paddingHorizontal: space.sm, borderTopWidth: StyleSheet.hairlineWidth, elevation: lift.high },
+  bar: { position: 'absolute', left: space.sm, right: space.sm, flexDirection: 'row', padding: space.sm, borderRadius: radius.lg, elevation: lift.high },
   barBtn: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 56, gap: 2, borderRadius: radius.md },
   notice: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.screen, paddingVertical: space.cozy },
   dots: { position: 'absolute', alignSelf: 'center', flexDirection: 'row', gap: 8 },
   dot: { width: 8, height: 8, borderRadius: 4 },
   group: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.screen, paddingTop: space.lg, paddingBottom: space.sm },
   note: { ...type.caption, paddingHorizontal: space.screen, paddingVertical: space.sm },
-  header: {
+  header: { flexDirection: 'row', alignItems: 'center', minHeight: 52, marginHorizontal: space.screen, marginTop: space.sm, paddingHorizontal: space.md, borderRadius: radius.md, },
+  add: {
+    position: 'absolute',
+    left: space.screen,
+    right: space.screen,
+    height: ADD_H,
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 52,
-    paddingHorizontal: space.screen,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  fab: {
-    position: 'absolute',
-    right: space.screen,
-    width: FAB_SIZE,
-    height: FAB_SIZE,
+    gap: space.md,
+    paddingLeft: space.sm,
     borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
+    borderWidth: StyleSheet.hairlineWidth,
     elevation: lift.high,
   },
+  addIcon: { width: 40, height: 40, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   snack: {
     position: 'absolute',
     left: space.screen,

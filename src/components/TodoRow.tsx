@@ -5,7 +5,7 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSeque
 import { StyleSheet, Text, View } from 'react-native';
 import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { formatDateLabel, formatTimeLabel, isOverdue, isTimePassed } from '../logic/dates';
-import { space, type, useColors } from '../theme';
+import { radius, space, type, useColors } from '../theme';
 import { Todo } from '../store/types';
 
 type Props = {
@@ -26,6 +26,7 @@ export function TodoRow({ todo, today, now, is24h, onToggle, onDelete, onOpen, o
   const c = useColors();
   const overdue = isOverdue(todo, today);
   return (
+    <View style={styles.card}>
     <ReanimatedSwipeable
       enabled={!selecting}
       rightThreshold={100}
@@ -37,11 +38,11 @@ export function TodoRow({ todo, today, now, is24h, onToggle, onDelete, onOpen, o
         </View>
       )}
     >
-      <View style={[styles.row, { backgroundColor: c.bg, borderColor: c.border }]}>
+      <View style={[styles.row, { backgroundColor: selected ? c.pressed : c.surface }]}>
         {selecting ? (
           <MaterialCommunityIcons
             name={selected ? 'check-circle' : 'circle-outline'}
-            size={26}
+            size={28}
             color={selected ? c.accentText : c.muted}
           />
         ) : (
@@ -90,6 +91,7 @@ export function TodoRow({ todo, today, now, is24h, onToggle, onDelete, onOpen, o
         </Press>
       </View>
     </ReanimatedSwipeable>
+    </View>
   );
 }
 
@@ -104,7 +106,7 @@ function CheckIcon({ done }: { done: boolean }) {
   const anim = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   return (
     <Animated.View style={anim}>
-      <MaterialCommunityIcons name={done ? 'check-circle' : 'circle-outline'} size={26} color={done ? c.accentText : c.muted} />
+      <MaterialCommunityIcons name={done ? 'check-circle' : 'circle-outline'} size={28} color={done ? c.accentText : c.muted} />
     </Animated.View>
   );
 }
@@ -114,11 +116,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,
-    paddingHorizontal: space.screen,
+    paddingHorizontal: space.md,
     paddingVertical: space.cozy,
-    minHeight: 52,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    minHeight: 56,
   },
+  card: { marginHorizontal: space.screen, marginBottom: space.sm, borderRadius: radius.md, overflow: 'hidden' },
   body: { flex: 1, flexDirection: 'row', alignItems: 'center' },
   text: { flex: 1 },
   del: { width: 120, alignItems: 'center', justifyContent: 'center' },

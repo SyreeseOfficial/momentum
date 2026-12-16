@@ -1,14 +1,11 @@
-import { Press } from './Press';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { s } from '../strings';
-import { useColors } from '../theme';
+import { IconButton } from './Header';
 import { Sheet } from './Sheet';
 
 // Hamburger menu for the header: Manage categories, Settings.
 export function MenuButton() {
-  const c = useColors();
   const [open, setOpen] = useState(false);
   const go = (path: '/categories' | '/settings') => () => {
     setOpen(false);
@@ -16,9 +13,7 @@ export function MenuButton() {
   };
   return (
     <>
-      <Press onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel={s.label.menu} hitSlop={8}>
-        <MaterialCommunityIcons name="menu" size={26} color={c.text} />
-      </Press>
+      <IconButton icon="menu" label={s.label.menu} onPress={() => setOpen(true)} />
       {open && (
         <Sheet
           title={s.label.menu}

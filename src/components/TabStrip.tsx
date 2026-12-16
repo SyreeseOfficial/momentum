@@ -1,7 +1,7 @@
 import { Press } from './Press';
 import { useRef } from 'react';
 import { ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
-import { space, type, useColors } from '../theme';
+import { radius, space, type, useColors } from '../theme';
 
 export type Tab = { id: string; name: string; count?: number };
 
@@ -19,13 +19,14 @@ export function TabStrip({ tabs, current, onSelect }: { tabs: Tab[]; current: st
   };
 
   return (
-    <View style={{ borderBottomWidth: StyleSheet.hairlineWidth, borderColor: c.border }}>
+    <View>
       <ScrollView
         ref={scroll}
         horizontal
         showsHorizontalScrollIndicator={false}
         onLayout={(e) => (box.current.width = e.nativeEvent.layout.width)}
         keyboardShouldPersistTaps="handled"
+        contentContainerStyle={styles.row}
       >
         {tabs.map((t) => {
           const on = t.id === current;
@@ -42,9 +43,9 @@ export function TabStrip({ tabs, current, onSelect }: { tabs: Tab[]; current: st
                 onSelect(t.id);
                 reveal(t.id);
               }}
-              style={[styles.tab, { borderColor: on ? c.accent : 'transparent' }]}
+              style={[styles.tab, { backgroundColor: on ? c.accent : c.surface }]}
             >
-              <Text style={[on ? type.strong : type.body, { color: on ? c.accentText : c.muted }]}>
+              <Text style={[on ? type.strong : type.body, { color: on ? c.onAccent : c.muted }]}>
                 {t.name}
                 {t.count !== undefined && <Text style={[type.caption, { opacity: 0.7 }]}>{`  ${t.count}`}</Text>}
               </Text>
@@ -57,5 +58,6 @@ export function TabStrip({ tabs, current, onSelect }: { tabs: Tab[]; current: st
 }
 
 const styles = StyleSheet.create({
-  tab: { paddingHorizontal: space.cozy, paddingVertical: space.md, marginHorizontal: space.xs, borderBottomWidth: 2, minHeight: 48, justifyContent: 'center' },
+  row: { paddingHorizontal: space.screen, gap: space.sm, paddingBottom: space.sm },
+  tab: { paddingHorizontal: space.md, borderRadius: radius.pill, minHeight: 40, justifyContent: 'center' },
 });

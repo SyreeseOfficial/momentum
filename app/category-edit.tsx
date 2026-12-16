@@ -2,6 +2,7 @@ import { Press } from '../src/components/Press';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
+import { Header } from '../src/components/Header';
 import { Alert, ScrollView, StyleSheet, Text, TextInput, ToastAndroid, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ICONS } from '../src/icons';
@@ -50,7 +51,9 @@ export default function CategoryEdit() {
   };
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={{ padding: space.screen, paddingBottom: space.screen + insets.bottom }} keyboardShouldPersistTaps="handled">
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Header title={existing ? existing.name : s.label.newCategory} back />
+    <ScrollView contentContainerStyle={{ padding: space.screen, paddingBottom: space.screen + insets.bottom }} keyboardShouldPersistTaps="handled">
       <TextInput
         autoFocus={!existing}
         value={name}
@@ -95,11 +98,12 @@ export default function CategoryEdit() {
         </Press>
       )}
     </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  input: { ...type.input, borderWidth: 1, borderRadius: radius.sm, padding: space.md },
+  input: { ...type.input, borderWidth: 1, borderRadius: radius.md, padding: space.md },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   cell: { width: '12.5%', aspectRatio: 1, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderRadius: radius.sm },
   btn: { alignItems: 'center', justifyContent: 'center', minHeight: 48, borderRadius: radius.md, marginTop: space.lg },

@@ -1,8 +1,7 @@
 import { Press } from '../src/components/Press';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Stack } from 'expo-router';
 import { ScrollView, Switch, Text, useColorScheme, View } from 'react-native';
-import { MenuButton } from '../src/components/MenuButton';
+import { Header } from '../src/components/Header';
 import { useStore } from '../src/store/StoreProvider';
 import { ACCENT_NAMES, Settings } from '../src/store/types';
 import { s } from '../src/strings';
@@ -31,8 +30,9 @@ export default function SettingsScreen() {
   );
 
   return (
-    <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: space.xl }}>
-      <Stack.Screen options={{ headerRight: () => <MenuButton /> }} />
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Header title={s.label.settings} back />
+    <ScrollView contentContainerStyle={{ paddingHorizontal: space.screen, paddingBottom: space.xl }}>
 
       <Head>{s.settings.theme}</Head>
       <View style={{ flexDirection: 'row', backgroundColor: c.surface, borderRadius: radius.md, padding: space.xs, marginTop: space.sm }}>
@@ -65,7 +65,7 @@ export default function SettingsScreen() {
         ))}
       </View>
 
-      <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 52, marginTop: space.xl }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 56, marginTop: space.xl, paddingHorizontal: space.md, borderRadius: radius.md, backgroundColor: c.surface }}>
         <Text style={[type.body, { color: c.text, flex: 1 }]}>{s.settings.counts}</Text>
         <Switch
           value={showTabCounts}
@@ -83,5 +83,6 @@ export default function SettingsScreen() {
         <Option key={n} label={s.settings.days(n)} on={autoDeleteDays === n} onPress={() => set({ autoDeleteDays: n })} />
       ))}
     </ScrollView>
+    </View>
   );
 }
