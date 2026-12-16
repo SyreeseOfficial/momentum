@@ -1,7 +1,8 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Animated, BackHandler, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import PagerView from 'react-native-pager-view';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TabStrip } from '../src/components/TabStrip';
 import { openCount } from '../src/logic/openCount';
@@ -25,9 +26,15 @@ export default function Main() {
   const [undo, setUndo] = useState<{ todos: Todo[]; msg: string } | null>(null);
   const undoTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
+  const pager = useRef<PagerView>(null);
+  const pos = useRef(2); // raw pager position (includes the two loop clones)
+  const dots = useRef(new Animated.Value(0)).current;
+  const dotsTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
   useEffect(() => () => {
     Object.values(timers.current).forEach(clearTimeout);
     clearTimeout(undoTimer.current);
+    clearTimeout(dotsTimer.current);
   }, []);
 
   const toggle = (t: Todo) => {
@@ -55,26 +62,59 @@ export default function Main() {
   }));
   // If the current category was removed, fall back to Inbox.
   const current = tabs.some((x) => x.id === tab) ? tab : 'inbox';
-  const shown = data.todos.filter((t) => current === 'all' || t.categoryId === current);
+  const idx = tabs.findIndex((x) => x.id === current);
+  const n = tabs.length;
+  // Loop: pager pages are [last, ...tabs, first]; we jump silently when a clone settles.
+  const pages = [tabs[n - 1], ...tabs, tabs[0]];
 
-  const byOrder = [...shown].sort((a, b) => b.order - a.order);
-  const open = byOrder.filter((t) => !t.completed || lingering.includes(t.id));
-  const done = byOrder
-    .filter((t) => t.completed && !lingering.includes(t.id))
-    .sort((a, b) => (b.completedAt ?? 0) - (a.completedAt ?? 0));
+  // Back: any page other than Inbox goes to Inbox; on Inbox the app exits.
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        if (current === 'inbox') return false;
+        select('inbox');
+        return true;
+      });
+      return () => sub.remove();
+    }, [current, n]), // eslint-disable-line react-hooks/exhaustive-deps
+  );
 
-  const items: Item[] = open.map((todo) => ({ kind: 'todo', todo }));
-  if (done.length) {
-    items.push({ kind: 'completed-header' });
-    if (showCompleted) done.forEach((todo) => items.push({ kind: 'todo', todo }));
+  function select(id: string) {
+    setTab(id);
+    const i = tabs.findIndex((x) => x.id === id);
+    if (i >= 0) pager.current?.setPage(i + 1);
   }
 
-  const message =
-    shown.length === 0 ? s.empty.page : open.length === 0 ? s.empty.allDone : null;
+  const showDots = () => {
+    clearTimeout(dotsTimer.current);
+    dots.stopAnimation();
+    dots.setValue(1);
+  };
+  const hideDotsSoon = () => {
+    clearTimeout(dotsTimer.current);
+    dotsTimer.current = setTimeout(
+      () => Animated.timing(dots, { toValue: 0, duration: 300, useNativeDriver: true }).start(),
+      1000,
+    );
+  };
 
-  return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <TabStrip tabs={tabs} current={current} onSelect={setTab} />
+  const renderPage = (pageId: string) => {
+    const shown = data.todos.filter((t) => pageId === 'all' || t.categoryId === pageId);
+    const byOrder = [...shown].sort((a, b) => b.order - a.order);
+    const open = byOrder.filter((t) => !t.completed || lingering.includes(t.id));
+    const done = byOrder
+      .filter((t) => t.completed && !lingering.includes(t.id))
+      .sort((a, b) => (b.completedAt ?? 0) - (a.completedAt ?? 0));
+
+    const items: Item[] = open.map((todo) => ({ kind: 'todo', todo }));
+    if (done.length) {
+      items.push({ kind: 'completed-header' });
+      if (showCompleted) done.forEach((todo) => items.push({ kind: 'todo', todo }));
+    }
+
+    const message = shown.length === 0 ? s.empty.page : open.length === 0 ? s.empty.allDone : null;
+
+    return (
       <FlatList
         data={items}
         keyExtractor={(i) => (i.kind === 'todo' ? i.todo.id : 'completed-header')}
@@ -99,6 +139,47 @@ export default function Main() {
           )
         }
       />
+    );
+  };
+
+  return (
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <TabStrip tabs={tabs} current={current} onSelect={select} />
+      <PagerView
+        // Remount when the tab list changes so page indexes stay correct.
+        key={tabs.map((x) => x.id).join()}
+        ref={pager}
+        style={{ flex: 1 }}
+        initialPage={idx + 1}
+        onPageScroll={() => showDots()}
+        onPageSelected={(e) => {
+          const p = e.nativeEvent.position;
+          pos.current = p;
+          const real = p === 0 ? n - 1 : p === n + 1 ? 0 : p - 1;
+          setTab(tabs[real].id);
+        }}
+        onPageScrollStateChanged={(e) => {
+          if (e.nativeEvent.pageScrollState !== 'idle') return showDots();
+          hideDotsSoon();
+          if (pos.current === 0) pager.current?.setPageWithoutAnimation(n);
+          else if (pos.current === n + 1) pager.current?.setPageWithoutAnimation(1);
+        }}
+      >
+        {pages.map((p, i) => (
+          <View key={i} style={{ flex: 1 }}>
+            {renderPage(p.id)}
+          </View>
+        ))}
+      </PagerView>
+
+      <Animated.View
+        pointerEvents="none"
+        style={[styles.dots, { opacity: dots, bottom: insets.bottom + 150 }]}
+      >
+        {tabs.map((x) => (
+          <View key={x.id} style={[styles.dot, { backgroundColor: x.id === current ? c.accent : c.border }]} />
+        ))}
+      </Animated.View>
 
       {undo && (
         <View style={[styles.snack, { bottom: insets.bottom + 90, backgroundColor: c.text }]}>
@@ -140,6 +221,8 @@ export default function Main() {
 }
 
 const styles = StyleSheet.create({
+  dots: { position: 'absolute', alignSelf: 'center', flexDirection: 'row', gap: 8 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
   empty: { padding: space.lg, fontSize: font.body, textAlign: 'center' },
   header: {
     flexDirection: 'row',
