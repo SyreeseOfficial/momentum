@@ -48,6 +48,12 @@ export function makeTodo(
   };
 }
 
+// A fresh copy: open, new ids, steps unticked. It is added to the top like any new todo.
+export function duplicateTodo(t: Todo, now: number, id: string, stepId: () => string): Todo {
+  const { touchedAt, ...rest } = t;
+  return { ...rest, id, completed: false, completedAt: null, createdAt: now, subtasks: t.subtasks?.map((x) => ({ ...x, id: stepId(), done: false })) };
+}
+
 // Time needs a date, so clearing the date clears the time.
 // `now`, when given, marks the todo as touched (the stale hint reads it).
 const patchTodos = (todos: Todo[], ids: string[], patch: Partial<Todo>, now?: number) =>

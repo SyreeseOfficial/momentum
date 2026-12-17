@@ -5,7 +5,7 @@ import { ScrollView, Share, Switch, Text, ToastAndroid, useColorScheme, View } f
 import { Header } from '../src/components/Header';
 import { formatTimeLabel, phoneIs24h } from '../src/logic/dates';
 import { toMarkdown } from '../src/logic/markdown';
-import { ensurePermission } from '../src/notifications';
+import { ensurePermission, sendTest } from '../src/notifications';
 import { useStore } from '../src/store/StoreProvider';
 import { ACCENT_NAMES, Settings, WeekStart } from '../src/store/types';
 import { s } from '../src/strings';
@@ -35,7 +35,7 @@ export default function SettingsScreen() {
   const { data, dispatch } = useStore();
   const c = useColors();
   const set = (patch: Partial<Settings>) => dispatch({ type: 'setSettings', patch });
-  const { theme, accent, showTabCounts, autoDeleteDays, weekStart, timePresets, haptics, amoled, nudgeOn, nudgeTime } = data.settings;
+  const { theme, accent, showTabCounts, autoDeleteDays, weekStart, timePresets, haptics, amoled, nudgeOn, nudgeTime, autoCapitalize, notesPreview } = data.settings;
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
 
   const Option = ({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) => (
@@ -81,6 +81,8 @@ export default function SettingsScreen() {
     if (on && !(await ensurePermission())) return void ToastAndroid.show(s.notif.blocked, ToastAndroid.LONG);
     set({ nudgeOn: on });
   };
+  const testNotification = async () =>
+    ToastAndroid.show((await sendTest()) ? s.notif.testSent : s.notif.blocked, ToastAndroid.LONG);
   const editNudgeTime = () => {
     const [h, m] = nudgeTime.split(':').map(Number);
     DateTimePickerAndroid.open({
@@ -128,6 +130,8 @@ export default function SettingsScreen() {
       <Toggle label={s.settings.amoled} help={s.settings.amoledHelp} value={amoled} onChange={(v) => set({ amoled: v })} />
       <Toggle label={s.settings.counts} value={showTabCounts} onChange={(v) => set({ showTabCounts: v })} />
       <Toggle label={s.settings.haptics} help={s.settings.hapticsHelp} value={haptics} onChange={(v) => set({ haptics: v })} />
+      <Toggle label={s.settings.autoCapitalize} help={s.settings.autoCapitalizeHelp} value={autoCapitalize} onChange={(v) => set({ autoCapitalize: v })} />
+      <Toggle label={s.settings.notesPreview} help={s.settings.notesPreviewHelp} value={notesPreview} onChange={(v) => set({ notesPreview: v })} />
 
       <Head>{s.settings.weekStart}</Head>
       <Segmented
@@ -164,6 +168,19 @@ export default function SettingsScreen() {
           <Text style={[type.strong, { color: c.accentText }]}>{formatTimeLabel(nudgeTime, is24h)}</Text>
         </Press>
       )}
+
+      <Press
+        onPress={testNotification}
+        accessibilityRole="button"
+        accessibilityLabel={s.settings.testNotif}
+        style={{ flexDirection: 'row', alignItems: 'center', minHeight: 56, marginTop: space.sm, paddingHorizontal: space.md, gap: space.md, borderRadius: radius.md, backgroundColor: c.surface }}
+      >
+        <MaterialCommunityIcons name="bell-ring-outline" size={24} color={c.text} />
+        <View style={{ flex: 1 }}>
+          <Text style={[type.body, { color: c.text }]}>{s.settings.testNotif}</Text>
+          <Text style={[type.caption, { color: c.muted }]}>{s.settings.testNotifHelp}</Text>
+        </View>
+      </Press>
 
       <Head>{s.settings.autoDelete}</Head>
       <Text style={[type.caption, { color: c.muted }]}>{s.helper.autoDelete}</Text>

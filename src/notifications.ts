@@ -1,6 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
+import { s } from './strings';
 import { phoneIs24h } from './logic/dates';
 import { planReminders, Planned } from './logic/reminders';
 import { useStore } from './store/StoreProvider';
@@ -27,13 +28,31 @@ export async function ensurePermission(): Promise<boolean> {
   }
 }
 
+const TEST_ID = 'test';
+// Settings > Test notification. Fires in a few seconds so there is time to lock the phone and see it as it will really look.
+export async function sendTest(): Promise<boolean> {
+  if (!(await ensurePermission())) return false;
+  try {
+    await Notifications.scheduleNotificationAsync({
+      identifier: TEST_ID,
+      content: { title: s.appName, body: s.notif.test },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 5, channelId: 'reminders' },
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // Replace everything scheduled with `planned`. Calls queue, so the newest plan always lands last.
 let chain: Promise<void> = Promise.resolve();
 export function applyPlan(planned: Planned[]) {
   chain = chain
     .then(async () => {
       const p = await Notifications.getPermissionsAsync();
-      await Notifications.cancelAllScheduledNotificationsAsync();
+      // Everything but a pending test notification (Settings), which must survive a sync.
+      const all = await Notifications.getAllScheduledNotificationsAsync();
+      await Promise.all(all.filter((n) => n.identifier !== TEST_ID).map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)));
       if (!p.granted) return;
       await ensureChannels();
       for (const n of planned) {

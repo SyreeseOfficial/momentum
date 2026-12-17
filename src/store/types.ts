@@ -35,6 +35,8 @@ export type Settings = {
   amoled: boolean; // pure black background in dark mode
   nudgeOn: boolean; // one notification a day while todos are overdue
   nudgeTime: string; // 'HH:mm'
+  autoCapitalize: boolean; // first letter of a new todo becomes a capital
+  notesPreview: boolean; // first line of the notes, faded, under the title
 };
 
 export type Trashed = { todo: Todo; deletedAt: number };
@@ -66,5 +68,7 @@ export const emptyData = (): AppData => ({
     amoled: false,
     nudgeOn: false, // off until the user turns it on (that is when we ask for notification permission)
     nudgeTime: '09:00',
+    autoCapitalize: false,
+    notesPreview: false,
   },
 });

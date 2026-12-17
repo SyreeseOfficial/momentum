@@ -6,6 +6,7 @@ import { Linking, StyleSheet, Text, View } from 'react-native';
 import { formatRelativeLabel, formatTimeLabel, isOverdue, isTimePassed } from '../logic/dates';
 import { tick } from '../haptics';
 import { linkify } from '../logic/linkify';
+import { notePreview } from '../logic/text';
 import { useStore } from '../store/StoreProvider';
 import { s } from '../strings';
 import { radius, space, type, useColors } from '../theme';
@@ -17,18 +18,19 @@ type Props = {
   now: Date;
   is24h: boolean;
   onToggle: () => void;
-  onDelete: () => void;
+  onMenu?: () => void; // hold opens the row menu; missing = no hold (the calendar list)
   onOpen: () => void;
   selecting?: boolean; // select mode: tap selects, no hold-to-delete, no edit
   selected?: boolean;
   onSelect?: () => void;
-  noDelete?: boolean; // no hold-to-delete (calendar day list has no Undo bar)
+  nextUp?: boolean; // the soonest upcoming dated todo: a thin accent bar
   leaving?: boolean; // just ticked: the row folds away before it moves to Completed
 };
 
-export function TodoRow({ todo, today, now, is24h, onToggle, onDelete, onOpen, selecting, selected, onSelect, noDelete, leaving }: Props) {
+export function TodoRow({ todo, today, now, is24h, onToggle, onMenu, onOpen, selecting, selected, onSelect, nextUp, leaving }: Props) {
   const c = useColors();
-  const { dispatch } = useStore();
+  const { data, dispatch } = useStore();
+  const preview = data.settings.notesPreview ? notePreview(todo.notes) : '';
   const overdue = isOverdue(todo, today);
   const subs = todo.subtasks ?? [];
   const subsDone = subs.filter((x) => x.done).length;
@@ -57,6 +59,7 @@ export function TodoRow({ todo, today, now, is24h, onToggle, onDelete, onOpen, s
     <View style={styles.slot} onLayout={(e) => { if (h.value < 0) full.value = e.nativeEvent.layout.height; }}>
     <View style={styles.card}>
       <View style={{ backgroundColor: selected ? c.pressed : c.surface }}>
+      {nextUp && !todo.completed && <View style={[styles.nextBar, { backgroundColor: c.accent }]} />}
       <View style={styles.row}>
         {selecting ? (
           <MaterialCommunityIcons
@@ -77,13 +80,14 @@ export function TodoRow({ todo, today, now, is24h, onToggle, onDelete, onOpen, s
         )}
         <Press
           onPress={selecting ? onSelect : onOpen}
-          onLongPress={selecting || noDelete ? undefined : () => { tick(); onDelete(); }}
-          delayLongPress={250}
+          onLongPress={selecting || !onMenu ? undefined : () => { tick(); onMenu(); }}
+          delayLongPress={300}
           accessibilityRole={selecting ? 'checkbox' : 'button'}
           accessibilityState={selecting ? { checked: !!selected } : undefined}
-          accessibilityLabel={`${selecting ? 'Select' : 'Edit'} todo: ${todo.text}`}
+          accessibilityLabel={`${selecting ? 'Select' : 'Edit'} todo: ${todo.text}${nextUp && !todo.completed ? ', next up' : ''}`}
           style={styles.body}
         >
+          <View style={styles.line}>
           <Text
             numberOfLines={1}
             ellipsizeMode="tail"
@@ -113,6 +117,12 @@ export function TodoRow({ todo, today, now, is24h, onToggle, onDelete, onOpen, s
                   {formatTimeLabel(todo.time, is24h)}
                 </Text>
               )}
+            </Text>
+          )}
+          </View>
+          {!!preview && (
+            <Text numberOfLines={1} ellipsizeMode="tail" style={[type.caption, { color: c.muted, opacity: 0.7 }]}>
+              {preview}
             </Text>
           )}
         </Press>
@@ -186,7 +196,9 @@ const styles = StyleSheet.create({
   },
   slot: { paddingBottom: space.sm }, // the gap under a row lives inside the folding part
   card: { marginHorizontal: space.screen, borderRadius: radius.md, overflow: 'hidden' },
-  body: { flex: 1, flexDirection: 'row', alignItems: 'center' },
+  body: { flex: 1, justifyContent: 'center' },
+  line: { flexDirection: 'row', alignItems: 'center' },
+  nextBar: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 3 },
   text: { flex: 1 },
   chip: { flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingLeft: space.sm },
   steps: { paddingLeft: space.md + 28 + space.md, paddingRight: space.md, paddingBottom: space.sm },

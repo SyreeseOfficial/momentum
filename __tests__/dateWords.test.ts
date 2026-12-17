@@ -44,3 +44,27 @@ test('only the end counts', () => {
 test('keeps inner spacing', () => {
   expect(p('a  b   fri').text).toBe('a  b');
 });
+
+test('durations set a reminder that far out', () => {
+  const at = (t: string) => p(t); // NOW = 10:00:00
+  expect(at('call mom 30m')).toEqual({ text: 'call mom', date: '2026-12-16', time: '10:30' });
+  expect(at('call mom 1h')).toEqual({ text: 'call mom', date: '2026-12-16', time: '11:00' });
+  expect(at('call mom 1h30m').time).toBe('11:30');
+  expect(at('call mom 90min').time).toBe('11:30');
+  expect(at('call mom in 2hrs')).toEqual({ text: 'call mom', date: '2026-12-16', time: '12:00' });
+  expect(at('x 15M').time).toBe('10:15');
+});
+
+test('durations round up to the next minute and can cross midnight', () => {
+  expect(parseDateWords('x 30m', new Date(2026, 11, 16, 10, 0, 20)).time).toBe('10:31');
+  expect(parseDateWords('x 2h', new Date(2026, 11, 16, 23, 0))).toEqual({ text: 'x', date: '2026-12-17', time: '01:00' });
+});
+
+test('a duration never mixes with other words and needs text before it', () => {
+  expect(p('30m')).toEqual({ text: '30m', date: null, time: null });
+  expect(p('in 30m').date).toBeNull();
+  expect(p('read 30m fri')).toEqual({ text: 'read 30m', date: '2026-12-18', time: null });
+  expect(p('read fri 30m')).toEqual({ text: 'read fri', date: '2026-12-16', time: '10:30' });
+  expect(p('gym 0m').time).toBeNull();
+  expect(p('x 3x').time).toBeNull();
+});

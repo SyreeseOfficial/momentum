@@ -3,7 +3,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Animated, AppState, BackHandler, StyleSheet, Text, ToastAndroid, View } from 'react-native';
+import { Alert, Animated, AppState, BackHandler, RefreshControl, StyleSheet, Text, ToastAndroid, View } from 'react-native';
 import DraggableFlatList from 'react-native-draggable-flatlist';
 import PagerView from 'react-native-pager-view';
 import { LinearTransition } from 'react-native-reanimated';
@@ -14,11 +14,14 @@ import { Header, IconButton } from '../src/components/Header';
 import { TabStrip } from '../src/components/TabStrip';
 import { Sheet, SheetOption } from '../src/components/Sheet';
 import { addDays, Bucket, dateKey, dragGroup, groupForAllPage, groupForCategoryPage, isOverdue, phoneIs24h, today as todayKey } from '../src/logic/dates';
+import { newId } from '../src/logic/newId';
+import { nextUp } from '../src/logic/nextUp';
 import { openCount } from '../src/logic/openCount';
 import { streak } from '../src/logic/stats';
 import { tick } from '../src/haptics';
 import { useUndo } from '../src/components/UndoHost';
 import { TodoRow } from '../src/components/TodoRow';
+import { duplicateTodo } from '../src/store/reducer';
 import { useStore } from '../src/store/StoreProvider';
 import { Todo } from '../src/store/types';
 import { s } from '../src/strings';
@@ -57,6 +60,9 @@ export default function Main() {
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   const [sheet, setSheet] = useState<'move' | 'date' | null>(null);
+  const [row, setRow] = useState<{ todo: Todo; step: 'menu' | 'move' | 'date' } | null>(null); // hold a row: its menu
+  const [refreshing, setRefreshing] = useState(false);
+  const lists = useRef<Record<string, { scrollToOffset: (p: { offset: number; animated?: boolean }) => void } | null>>({});
 
   // Re-check the clock every 30s and when the app comes back, so todos change headings at midnight.
   const [now, setNow] = useState(() => new Date());
@@ -67,6 +73,14 @@ export default function Main() {
     return () => { clearInterval(id); sub.remove(); };
   }, []);
   const today = todayKey(now);
+  const upId = nextUp(data.todos, now);
+  // Pull down: re-read the clock, so sections and the midnight rollover catch up right away.
+  const refresh = () => {
+    setRefreshing(true);
+    setNow(new Date());
+    clearTimeout(refreshTimer.current);
+    refreshTimer.current = setTimeout(() => setRefreshing(false), 600);
+  };
   const doneToday = data.log[today] ?? 0;
   const is24h = phoneIs24h(); // re-read on every tick, so flipping the phone's clock setting shows up
 
@@ -74,9 +88,11 @@ export default function Main() {
   const pos = useRef(2); // raw pager position (includes the two loop clones)
   const dots = useRef(new Animated.Value(0)).current;
   const dotsTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const refreshTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useEffect(() => () => {
     Object.values(timers.current).forEach(clearTimeout);
+    clearTimeout(refreshTimer.current);
     clearTimeout(dotsTimer.current);
   }, []);
 
@@ -141,11 +157,13 @@ export default function Main() {
     setSelecting(false);
     setSelected([]);
     setSheet(null);
+    setRow(null);
   }
   // Changing page leaves select mode.
   useEffect(exitSelect, [current, filters]);
 
   function select(id: string) {
+    if (id === current) return void lists.current[id]?.scrollToOffset({ offset: 0, animated: true }); // tapping the open tab: back to the top
     setTab(id);
     const i = tabs.findIndex((x) => x.id === id);
     if (i >= 0) pager.current?.setPage(i + 1);
@@ -191,7 +209,7 @@ export default function Main() {
       if (!filtering || n > 0) items.push({ kind: 'heading', id, name, n, folded: folded(id) });
     };
     const message =
-      shown.length === 0 ? (pageId === 'all' ? s.empty.all : s.empty.page)
+      shown.length === 0 ? (pageId === 'all' ? s.empty.all : pageId === 'inbox' ? s.empty.page : s.empty.category(data.categories.find((x) => x.id === pageId)?.name ?? ''))
       : openAll.length === 0 ? s.empty.allDone
       : open.length === 0 ? s.empty.filtered
       : null;
@@ -228,7 +246,7 @@ export default function Main() {
         if (!selecting) items.push({ kind: 'clear' });
       }
     }
-    return { items, message, done };
+    return { items, message, done, empty: shown.length === 0 };
   };
 
   const clearCompleted = (pageId: string) => {
@@ -251,8 +269,10 @@ export default function Main() {
   const allPicked = pageIds.length > 0 && pageIds.every((id) => selected.includes(id));
   const openPicked = picked.filter((t) => !t.completed).map((t) => t.id);
 
+  // Select mode acts on the ticked rows, the hold menu on its one row. Both end by closing everything.
+  const ids = row ? [row.todo.id] : selected;
   const setDateOn = (date: string | null) => {
-    dispatch({ type: 'patchMany', ids: selected, patch: { date }, now: Date.now() });
+    dispatch({ type: 'patchMany', ids, patch: { date }, now: Date.now() });
     exitSelect();
   };
   const dateOptions: SheetOption[] = [
@@ -263,6 +283,7 @@ export default function Main() {
       icon: 'calendar-month-outline',
       onPress: () => {
         setSheet(null);
+        setRow(null);
         DateTimePickerAndroid.open({
           value: new Date(),
           mode: 'date',
@@ -276,16 +297,44 @@ export default function Main() {
     label: x.name,
     icon: x.icon ?? 'folder-outline',
     onPress: () => {
-      dispatch({ type: 'moveTodos', ids: selected, categoryId: x.id, now: Date.now() });
-      ToastAndroid.show(s.moved(selected.length, x.name), ToastAndroid.SHORT);
+      dispatch({ type: 'moveTodos', ids, categoryId: x.id, now: Date.now() });
+      ToastAndroid.show(s.moved(ids.length, x.name), ToastAndroid.SHORT);
       exitSelect();
     },
   }));
+  const menuOptions: SheetOption[] = row
+    ? [
+        {
+          label: s.label.duplicate,
+          icon: 'content-copy',
+          onPress: () => {
+            dispatch({ type: 'add', todos: [duplicateTodo(row.todo, Date.now(), newId(), newId)] });
+            ToastAndroid.show(s.label.duplicated, ToastAndroid.SHORT);
+            setRow(null);
+          },
+        },
+        { label: s.bar.move, icon: 'folder-move-outline', onPress: () => setRow({ ...row, step: 'move' }) },
+        {
+          label: row.todo.important ? s.label.unflag : s.label.flag,
+          icon: row.todo.important ? 'flag-remove-outline' : 'flag-outline',
+          onPress: () => {
+            dispatch({ type: 'update', id: row.todo.id, patch: { important: !row.todo.important }, now: Date.now() });
+            setRow(null);
+          },
+        },
+        { label: s.bar.date, icon: 'calendar-month-outline', onPress: () => setRow({ ...row, step: 'date' }) },
+        { label: s.label.deleteTodo, icon: 'trash-can-outline', hold: true, onPress: () => { remove([row.todo]); setRow(null); } },
+      ]
+    : [];
+  const sheetMode = row ? row.step : sheet;
 
   const renderPage = (pageId: string) => {
-    const { items, message, done } = buildPage(pageId);
+    const { items, message, done, empty } = buildPage(pageId);
+    const cat = data.categories.find((x) => x.id === pageId);
     return (
       <DraggableFlatList
+        ref={(r) => { lists.current[pageId] = r; }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[c.accent]} progressBackgroundColor={c.surface} />}
         data={items}
         keyExtractor={(i) => (i.kind === 'todo' ? i.todo.id : i.kind === 'note' ? 'note' : i.kind === 'completed-header' ? 'completed-header' : i.kind === 'clear' ? 'clear' : i.kind + '-' + i.id)}
         keyboardShouldPersistTaps="handled"
@@ -298,7 +347,18 @@ export default function Main() {
           dispatch({ type: 'reorder', ids });
         }}
         ListHeaderComponent={
-          message ? <EmptyState done={message === s.empty.allDone} icon={message === s.empty.allDone ? 'check-circle' : message === s.empty.filtered ? 'filter-off-outline' : 'inbox-outline'} message={message} /> : undefined
+          message ? (
+            <EmptyState
+              done={message === s.empty.allDone}
+              icon={message === s.empty.allDone ? 'check-circle' : message === s.empty.filtered ? 'filter-off-outline' : cat ? (cat.icon ?? 'folder-outline') : 'inbox-outline'}
+              message={message}
+              action={
+                empty
+                  ? { label: cat ? s.label.addTo(cat.name) : s.label.addTodo, onPress: () => router.push(cat ? { pathname: '/create', params: { cat: cat.id } } : '/create') }
+                  : undefined
+              }
+            />
+          ) : undefined
         }
         contentContainerStyle={{ paddingBottom: insets.bottom + (selecting ? SELECT_BAR_CLEAR : FAB_CLEAR) }}
         renderItem={({ item, drag, isActive }) =>
@@ -335,7 +395,8 @@ export default function Main() {
                 is24h={is24h}
                 leaving={leaving.includes(item.todo.id)}
                 onToggle={() => toggle(item.todo)}
-                onDelete={() => remove([item.todo])}
+                nextUp={item.todo.id === upId}
+                onMenu={() => setRow({ todo: item.todo, step: 'menu' })}
                 onOpen={() => router.push({ pathname: '/create', params: { id: item.todo.id } })}
                 selecting={selecting}
                 selected={selected.includes(item.todo.id)}
@@ -428,11 +489,11 @@ export default function Main() {
         ))}
       </Animated.View>
 
-      {sheet && (
+      {sheetMode && (
         <Sheet
-          title={sheet === 'move' ? s.label.moveToCategory : s.label.setDate}
-          options={sheet === 'move' ? moveOptions : dateOptions}
-          onClose={() => setSheet(null)}
+          title={sheetMode === 'move' ? s.label.moveToCategory : sheetMode === 'date' ? s.label.setDate : s.label.todoOptions}
+          options={sheetMode === 'move' ? moveOptions : sheetMode === 'date' ? dateOptions : menuOptions}
+          onClose={() => (row ? setRow(null) : setSheet(null))}
         />
       )}
 

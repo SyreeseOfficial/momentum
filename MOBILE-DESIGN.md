@@ -26,3 +26,12 @@ android back: non-Inbox page -> Inbox; create confirms discard when text is unse
 - Header subtitle is the only place for done-today and the soft streak (2+ days, vanishes when broken, no loss message).
 - Notifications are asked for at moment of intent only (first todo with a time, turning the nudge on). Nudge defaults off.
 - Settings: Haptics switch gates every haptic via `src/haptics.ts`. AMOLED black only affects dark mode.
+
+## Feature round 3 (hold menu, timeline, quick words)
+- Hold a row (300ms, light haptic) opens a menu sheet: Duplicate, Move, Flag, Date, Delete. Delete is hold-to-confirm: a ring fills clockwise over 700ms (two clipped half-rings, no SVG lib), firm haptic at the end, a tap only toasts "Hold to delete". With a screen reader on, one activation deletes. Calendar rows have no hold.
+- Next up: the soonest open dated todo that is not late gets a 3px accent bar on its row (one in the whole app).
+- Notes preview (setting, off): first line of notes, caption, 70% opacity. Auto-capitalize (setting, off): new todos only, plain lowercase first word only.
+- Empty page: category icon + one accent button ("Add to X"), which opens Create on that category.
+- Create: "In 1h" / "In 3h" chips lead the time row (hidden if past midnight); trailing "30m" / "1h30m" words set the reminder; a pasted multi-line asks "Add N todos?" (Add N, Add as one, Cancel); 100+ chars shows a count and a Notes hint.
+- Calendar day: List / Timeline switch. Timeline = 64px per hour, a todo is drawn as a 45 min block, overlapping blocks share the width, untimed todos list on top, red line for now. Blocks sharing a column slot hide the tick (open the todo or use List).
+- Pull down on a list re-reads the clock (sections, midnight). Tapping the open tab scrolls to top.

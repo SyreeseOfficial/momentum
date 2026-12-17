@@ -8,8 +8,10 @@ import { Alert, BackHandler, KeyboardAvoidingView, ScrollView, StyleSheet, Text,
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { addDays, dateKey, formatDateLabel, formatTimeLabel, nextWeekKey, phoneIs24h, resolveWeekStart, today, weekendKey } from '../src/logic/dates';
-import { impliedDate, parseDateWords } from '../src/logic/dateWords';
+import { fromNow, impliedDate, parseDateWords } from '../src/logic/dateWords';
 import { tick } from '../src/haptics';
+import { newId } from '../src/logic/newId';
+import { capitalizeFirst, LONG_TODO } from '../src/logic/text';
 import { splitPastedLines } from '../src/logic/splitPastedLines';
 import { ensurePermission } from '../src/notifications';
 import { makeTodo } from '../src/store/reducer';
@@ -18,13 +20,11 @@ import { Subtask } from '../src/store/types';
 import { s } from '../src/strings';
 import { radius, space, type, useColors } from '../src/theme';
 
-const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-
 export default function Create() {
   const { data, dispatch } = useStore();
-  const { id, date: dateParam } = useLocalSearchParams<{ id?: string; date?: string }>(); // date: calendar's day, new todos only
+  const { id, date: dateParam, cat: catParam } = useLocalSearchParams<{ id?: string; date?: string; cat?: string }>(); // date: calendar's day, cat: the empty page's category, new todos only
   const editing = id ? data.todos.find((t) => t.id === id) : undefined; // set = edit mode
-  const [cat, setCat] = useState(editing?.categoryId ?? 'inbox'); // new todos start on Inbox
+  const [cat, setCat] = useState(editing?.categoryId ?? (data.categories.some((x) => x.id === catParam) ? catParam! : 'inbox')); // new todos start on Inbox
   const c = useColors();
   const insets = useSafeAreaInsets();
   const [text, setText] = useState(editing?.text ?? '');
@@ -39,8 +39,11 @@ export default function Create() {
   const textRef = useRef('');
   textRef.current = text;
   const is24h = phoneIs24h();
-  const todayKey = today();
-  const { timePresets, weekStart } = data.settings;
+  const opened = new Date();
+  const todayKey = today(opened);
+  const { timePresets, weekStart, autoCapitalize } = data.settings;
+  // "In 1h" / "In 3h": same-day only, so one that would land after midnight is not offered.
+  const soon = [1, 3].map((h) => ({ h, ...fromNow(opened, h * 60) })).filter((x) => x.date === todayKey);
 
   // One-tap dates. When two land on the same day (Friday: Tomorrow = Weekend) only the first lights up.
   const datePresets = [
@@ -66,6 +69,8 @@ export default function Create() {
   };
   const typed = splitPastedLines(text);
   const peek = !editing && typed.length === 1 ? withWords(typed[0], new Date()) : null;
+  // Rows show one line, so a long title is better as a short one plus Notes. One line of a paste is judged on its own.
+  const longest = editing ? typed.join(' ').length : Math.max(0, ...typed.map((l) => l.length));
   const hint = [
     peek?.typedDate && peek.date ? formatDateLabel(peek.date, todayKey) : null,
     peek?.typedTime && peek.time ? formatTimeLabel(peek.time, is24h) : null,
@@ -136,16 +141,13 @@ export default function Create() {
     return () => sub.remove();
   }, []);
 
-  const submit = () => {
-    if (editing) return close(); // enter closes in edit mode
-    const lines = splitPastedLines(text);
-    if (!lines.length) return; // empty + enter does nothing
+  const add = (lines: string[]) => {
     const now = new Date();
     dispatch({
       type: 'add',
       todos: lines.map((l) => {
         const w = withWords(l, now);
-        return makeTodo(w.text, now.getTime(), newId(), cat, { date: w.date, time: w.time, important });
+        return makeTodo(autoCapitalize ? capitalizeFirst(w.text) : w.text, now.getTime(), newId(), cat, { date: w.date, time: w.time, important });
       }),
     });
     tick(); // a tick: it saved, no need to look
@@ -157,6 +159,19 @@ export default function Create() {
     setDate(null);
     setTime(null);
     setImportant(false);
+  };
+
+  const submit = () => {
+    if (editing) return close(); // enter closes in edit mode
+    const lines = splitPastedLines(text);
+    if (!lines.length) return; // empty + enter does nothing
+    if (lines.length === 1) return add(lines);
+    // Only a paste can hold several lines (Enter saves). Say how many before splitting, and allow keeping it as one.
+    Alert.alert(s.label.pasteAsk(lines.length), s.label.pasteBody, [
+      { text: s.label.cancel, style: 'cancel' },
+      { text: s.label.addAsOne, onPress: () => add([lines.join(' ')]) },
+      { text: s.label.addN(lines.length), onPress: () => add(lines) },
+    ]);
   };
 
   const swipeDown = Gesture.Pan()
@@ -187,6 +202,9 @@ export default function Create() {
           textAlignVertical="top"
           style={[type.input, { color: c.text, flex: 1, paddingHorizontal: space.screen, paddingTop: space.lg }]}
         />
+        {longest > LONG_TODO && (
+          <Text style={[type.caption, { color: c.muted, paddingHorizontal: space.screen, paddingVertical: space.sm }]}>{s.helper.long(longest, !!editing)}</Text>
+        )}
         {editing && (
           <View style={{ height: 112, paddingHorizontal: space.screen, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border }}>
             <Text style={[type.label, { color: c.muted, paddingTop: space.cozy }]}>{s.label.notes}</Text>
@@ -301,6 +319,18 @@ export default function Create() {
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
             <ScrollView horizontal keyboardShouldPersistTaps="always" showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: space.sm }}>
+              {soon.map((x) => {
+                const sel = date === x.date && time === x.time;
+                return (
+                  <Chip
+                    key={x.h}
+                    on={sel && !timePreset}
+                    label={s.label.inHours(x.h)}
+                    a11y={s.label.inHoursA11y(x.h)}
+                    onPress={() => (sel ? setTime(null) : (setDate(x.date), setTime(x.time)))}
+                  />
+                );
+              })}
               {timeList.map((p) => (
                 <Chip
                   key={p.id}
@@ -322,7 +352,9 @@ export default function Create() {
             </ScrollView>
             <Chip on={important} icon={important ? 'flag' : 'flag-outline'} a11y={s.label.important} onPress={() => setImportant(!important)} />
           </View>
-          {hint ? (
+          {!editing && typed.length > 1 ? (
+            <Text style={[type.caption, { color: c.accentText }]}>{s.helper.pasteCount(typed.length)}</Text>
+          ) : hint ? (
             <Text style={[type.caption, { color: c.accentText }]}>{s.label.willSet(hint)}</Text>
           ) : !date ? (
             <Text style={[type.caption, { color: c.muted }]}>{s.helper.pickDate}</Text>

@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { DayTimeline } from '../src/components/DayTimeline';
 import { Header, IconButton } from '../src/components/Header';
 import { Press } from '../src/components/Press';
 import { TodoRow } from '../src/components/TodoRow';
@@ -27,6 +28,7 @@ export default function CalendarScreen() {
   const is24h = phoneIs24h();
   const weekStart = resolveWeekStart(data.settings.weekStart);
   const [selected, setSelected] = useState(today);
+  const [view, setView] = useState<'list' | 'time'>('list'); // the day below the grid: a list, or a timeline of the hours
   const [shown, setShown] = useState(() => ({ y: fromKey(today).getFullYear(), m: fromKey(today).getMonth() }));
 
   const grid = monthGrid(shown.y, shown.m, weekStart);
@@ -88,9 +90,37 @@ export default function CalendarScreen() {
         </View>
       ))}
 
-      <Text style={[type.label, { color: c.muted, paddingHorizontal: space.screen, paddingTop: space.lg, paddingBottom: space.sm }]}>
-        {formatDateLabel(selected, today)}
-      </Text>
+      <View style={styles.dayHead}>
+        <Text style={[type.label, { color: c.muted, flex: 1 }]}>{formatDateLabel(selected, today)}</Text>
+        {(['list', 'time'] as const).map((v) => (
+          <Press
+            key={v}
+            onPress={() => setView(v)}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: view === v }}
+            accessibilityLabel={v === 'list' ? s.label.listView : s.label.timelineView}
+            style={[styles.viewBtn, { backgroundColor: view === v ? c.accent : c.surface }]}
+          >
+            <MaterialCommunityIcons name={v === 'list' ? 'format-list-bulleted' : 'timeline-clock-outline'} size={22} color={view === v ? c.onAccent : c.text} />
+          </Press>
+        ))}
+      </View>
+      {view === 'time' ? (
+        <DayTimeline
+          key={selected}
+          todos={list}
+          isToday={selected === today}
+          now={now}
+          is24h={is24h}
+          today={today}
+          bottomPad={insets.bottom + ADD_H + space.md * 2}
+          onOpen={(t) => router.push({ pathname: '/create', params: { id: t.id } })}
+          onToggle={(t) => {
+            if (!t.completed) tick();
+            dispatch({ type: 'toggle', id: t.id, now: Date.now() });
+          }}
+        />
+      ) : (
       <FlatList
         data={list}
         keyExtractor={(t) => t.id}
@@ -103,16 +133,15 @@ export default function CalendarScreen() {
             today={today}
             now={now}
             is24h={is24h}
-            noDelete
             onToggle={() => {
               if (!item.completed) tick();
               dispatch({ type: 'toggle', id: item.id, now: Date.now() });
             }}
-            onDelete={() => {}}
             onOpen={() => router.push({ pathname: '/create', params: { id: item.id } })}
           />
         )}
       />
+      )}
 
       <Press
         accessibilityRole="button"
@@ -130,6 +159,8 @@ export default function CalendarScreen() {
 }
 
 const styles = StyleSheet.create({
+  dayHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.screen, paddingTop: space.md, paddingBottom: space.sm },
+  viewBtn: { width: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   nav: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.screen, paddingBottom: space.sm },
   week: { flexDirection: 'row', paddingHorizontal: space.screen - space.xs },
   cell: { flex: 1 },

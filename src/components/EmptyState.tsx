@@ -2,11 +2,13 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useEffect } from 'react';
 import { Text } from 'react-native';
 import Animated, { FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
-import { space, type, useColors } from '../theme';
+import { radius, space, type, useColors } from '../theme';
+import { Press } from './Press';
 
 // Centered empty state: one quiet icon over the message. The + button is the action.
 // `done` is the all-clear version: the icon wears the accent and settles in with one spring.
-export function EmptyState({ icon, message, done }: { icon: string; message: string; done?: boolean }) {
+// `action` is the one thing to do about it, as a button.
+export function EmptyState({ icon, message, done, action }: { icon: string; message: string; done?: boolean; action?: { label: string; onPress: () => void } }) {
   const c = useColors();
   const reduce = useReducedMotion();
   const scale = useSharedValue(done && !reduce ? 0.6 : 1);
@@ -20,6 +22,16 @@ export function EmptyState({ icon, message, done }: { icon: string; message: str
         <MaterialCommunityIcons name={icon as any} size={done ? 64 : 48} color={done ? c.accentText : c.border} />
       </Animated.View>
       <Text style={[type.body, { color: c.muted, textAlign: 'center' }]}>{message}</Text>
+      {action && (
+        <Press
+          onPress={action.onPress}
+          accessibilityRole="button"
+          accessibilityLabel={action.label}
+          style={{ minHeight: 48, paddingHorizontal: space.lg, borderRadius: radius.pill, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center', marginTop: space.sm }}
+        >
+          <Text style={[type.strong, { color: c.onAccent }]}>{action.label}</Text>
+        </Press>
+      )}
     </Animated.View>
   );
 }

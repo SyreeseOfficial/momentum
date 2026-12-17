@@ -1,4 +1,4 @@
-import { addDays, nextWeekday, today as todayOf } from './dates';
+import { addDays, dateKey, nextWeekday, today as todayOf } from './dates';
 
 export type DateWords = { text: string; date: string | null; time: string | null };
 
@@ -22,6 +22,20 @@ function clock(word: string, suffix?: string): string | null {
   return m ? `${m[1]}:${m[2]}` : null;
 }
 
+// "30m", "2h", "1h30m", "90min" -> minutes (1 to 5999). Anything else is null.
+export function duration(word: string): number | null {
+  const m = /^(?:(\d{1,2})h(?:rs?|ours?)?)?(?:(\d{1,3})m(?:ins?|inutes?)?)?$/i.exec(word);
+  if (!m || (!m[1] && !m[2])) return null;
+  const n = Number(m[1] ?? 0) * 60 + Number(m[2] ?? 0);
+  return n > 0 ? n : null;
+}
+
+// Date and 'HH:mm' that is `minutes` from now, rounded UP to the next whole minute (so it is never early).
+export function fromNow(now: Date, minutes: number): { date: string; time: string } {
+  const at = new Date(Math.ceil((now.getTime() + minutes * 60000) / 60000) * 60000);
+  return { date: dateKey(at), time: `${pad(at.getHours())}:${pad(at.getMinutes())}` };
+}
+
 // A time with no date means today, or tomorrow if that time has already passed.
 export function impliedDate(time: string, now: Date): string {
   const todayKey = todayOf(now);
@@ -38,12 +52,21 @@ export function parseDateWords(input: string, now: Date): DateWords {
   let date: string | null = null;
   let time: string | null = null;
   let end = words.length; // words[end..] are consumed
+  let inWord = false; // a duration was read, so "in" may join it ("call mom in 30m")
 
   for (let pass = 0; pass < 2 && end > 0; pass++) {
     const last = words[end - 1].w;
     const prev = end > 1 ? words[end - 2].w : '';
     const low = last.toLowerCase();
     let t: string | null;
+    let mins: number | null;
+    // "call mom 30m": a duration is a whole reminder by itself, so it never mixes with other words.
+    if (pass === 0 && (mins = duration(last))) {
+      ({ date, time } = fromNow(now, mins));
+      end -= 1;
+      inWord = true;
+      break;
+    }
     if (!time && (t = clock(last))) { time = t; end -= 1; }
     else if (!time && prev && /^(am|pm)$/i.test(last) && (t = clock(prev, last))) { time = t; end -= 2; }
     else if (!date && (low === 'today' || low === 'tomorrow' || low === 'tmrw')) { date = low === 'today' ? todayKey : addDays(todayKey, 1); end -= 1; }
@@ -52,8 +75,9 @@ export function parseDateWords(input: string, now: Date): DateWords {
   }
   if (end === words.length) return none;
   // "meet at 3pm" / "gym on fri": drop the joining word too.
-  if (end > 1 && /^(at|on)$/i.test(words[end - 1].w)) end -= 1;
-  else if (end === 0 || (end === 1 && /^(at|on)$/i.test(words[0].w))) return none; // nothing left to be a todo
+  const join = inWord ? /^(at|on|in)$/i : /^(at|on)$/i;
+  if (end > 1 && join.test(words[end - 1].w)) end -= 1;
+  else if (end === 0 || (end === 1 && join.test(words[0].w))) return none; // nothing left to be a todo
 
   return { text: input.slice(0, words[end - 1].at + words[end - 1].w.length), date, time };
 }
